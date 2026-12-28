@@ -76,9 +76,8 @@ const LINES = {
   yes: '[excited] ok !',
   no: ['[sad] oh. ok.', "[bored] ok. i'll ask again.", '[sulking] fine. i didn\'t even want to play.'],
 
-  /* ---------------- the game show ---------------- */
+  /* ---------------- the games ---------------- */
 
-  title: "who's smarter ?",
   games: {
     quiz: 'general knowledge',
     words: 'word search',
@@ -87,8 +86,8 @@ const LINES = {
   },
   welcome: "[proud] pick one. i'm good at all of them.",
   pickAnother: ['[normal] pick another one.', "[smug] pick one that you're good at, this time.", '[happy] which one now ?'],
-  leave: ['leave the pond', 'leave'], back: 'back', stop: 'stop',
-  again: 'another round', another: 'another game', shop: ['the shop', 'shop'],
+  leave: 'leave the pond', back: 'back', stop: 'stop',
+  again: 'another round', another: 'another game', shop: 'the shop',
   youWin: ["[sulking] ok. you're smarter at that one.", '[suspicious] fine. that one is yours.', '[bored] well done. i let you.'],
   heWins: ["[proud] so i'm smarter. i've always known.", "[smug] don't feel bad. i'm a very smart frog.", '[proud] another one for me.'],
   nobodyWins: "[shrug] so we're the same.",
@@ -232,7 +231,7 @@ const LINES = {
     open: '[happy] this is the shop. you have {score}. buy me something.',
     poor: "[sad] this is the shop. you have {score}. you can still look.",
     cant: "[bored] it's {price}. you have {score}. this is why they teach fractions.",
-    done: ['leave the shop', 'leave'],
+    done: 'leave the shop',
     boughtNothing: ['[sulking] ok. so you only came to look.', "[bored] you didn't buy anything. i'm not saying anything. i'm just saying."],
     putOn: ['[proud] how do i look ?', '[happy] better.', '[smug] i know.'],
     tookOff: ['[sad] ok.', '[bored] it was itching me anyway.', '[sulking] i liked that one.'],

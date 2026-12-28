@@ -1,18 +1,28 @@
 /* One blue with more or less water in it, one red, and paper.
-   The rule: if it's in pixels, it's gunn, or it's his, or he said it. Everything else is printed, and in the two faces the site is printed in.
-   The sky's colours are set by js/pond.js, because they depend on what time it is where you are. */
+   Big pixels are gunn, and whatever is close to him. The sky and the weather are in much smaller ones.
+   The sky's colours are set by js/pond.js, because they depend on what time it is where you are, and on the weather. */
+
+/* Blinko is for the big words, and for every fraction. Biotrip Sans is for everything you have to read. gunn talks in Jersey 10.
+   The free Biotrip Sans has little drawings where its numbers should be, so its numbers come from Asap, which is nearly the same shape. The licences are in type/licences */
+@font-face { font-family: Blinko; font-weight: 400 900; font-display: swap; src: url(type/Blinko-Demo-Regular.otf) format('opentype'); }
+@font-face { font-family: Biotrip; font-weight: 400; font-display: swap; src: url(type/Biotrip-Regular.ttf) format('truetype'); unicode-range: U+20-2F, U+3A-14C, U+14E-20FF; }
+@font-face { font-family: Biotrip; font-weight: 700; font-display: swap; src: url(type/Biotrip-Bold.ttf) format('truetype'); unicode-range: U+20-2F, U+3A-14C, U+14E-20FF; }
+@font-face { font-family: Biotrip; font-weight: 400; font-display: swap; size-adjust: 96%; src: url(type/Asap-numbers.woff2) format('woff2'); unicode-range: U+30-39, U+14D; }
+@font-face { font-family: Biotrip; font-weight: 700; font-display: swap; size-adjust: 96%; src: url(type/Asap-numbers.woff2) format('woff2'); unicode-range: U+30-39, U+14D; }
+@font-face { font-family: 'Jersey 10'; font-weight: 400; font-display: swap; src: url(type/Jersey10-Regular.woff2) format('woff2'); }
+
 :root {
   --p: 4px;                                   /* one pixel of the picture. set again in engine.js for phones */
   --paper: #efe7d6; --ink: #101d3a; --blue: #1b4a80; --red: #b8371f; --green: #2f5a41; --gold: #e9cf7c;
   --sky-high: #82abc6; --on-sky: #101d3a; --sky-link: #133674; --under: #14376a; --words: #13305e;
-  --title: 'Zen Antique', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
-  --text: 'Zen Old Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --title: Blinko, Biotrip, 'Avenir Next', 'Trebuchet MS', sans-serif;
+  --text: Biotrip, 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
   --gunn: 'Jersey 10', 'Courier New', monospace;
   --bar: 56px;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--sky-high); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { margin: 0; overflow: hidden; color: var(--ink); font: 500 1.125rem/1.35 var(--text); font-variant-numeric: lining-nums; }
+body { margin: 0; overflow: hidden; color: var(--ink); font: 400 1.125rem/1.35 var(--text); }
 [hidden] { display: none !important; }
 canvas { display: block; image-rendering: crisp-edges; image-rendering: pixelated; } .clean, .glass { image-rendering: auto; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
@@ -29,20 +39,19 @@ a { color: inherit; }
 #sky.aiming { cursor: none; touch-action: none; user-select: none; -webkit-user-select: none; }
 #sky.near { cursor: pointer; }
 #stage, #goo, #far, #far *, #near, #near * { position: absolute; pointer-events: none; }
-#far { z-index: 1; inset: 0; overflow: hidden; } #goo { z-index: 2; } #stage { z-index: 7; } #near { z-index: 8; left: 0; right: 0; top: 0; overflow: hidden; }
+#far { z-index: 1; inset: 0; overflow: hidden; } .clouds, .flash { inset: 0; } .flash { background: #dfe8ec; opacity: 0; } #goo { z-index: 2; } #stage { z-index: 7; } #near { z-index: 8; left: 0; right: 0; top: 0; overflow: hidden; }
 .run { left: 0; right: 0; top: 0; height: 0; will-change: transform; } #far canvas, #near canvas { left: 0; top: 0; }           /* its top is the top of the water */
 .spot { position: absolute; z-index: 9; font-size: 0; color: var(--on-sky); }
 #feed { width: 96px; height: 96px; margin: -48px 0 0 -48px; pointer-events: none; }
 
 /* ------------------------------------------------------------------ the words along the top. they're only words on the sky. in the shop, what's on the shelves fades away under them */
 
-#bar { position: fixed; z-index: 30; left: 0; right: 0; top: 0; height: var(--bar); padding: 0 28px; display: flex; align-items: center; justify-content: space-between; gap: 20px; color: var(--on-sky); font-size: 1.0625rem; font-weight: 700; white-space: nowrap; pointer-events: none; }
+#bar { position: fixed; z-index: 30; left: 0; right: 0; top: 0; height: var(--bar); padding: 0 28px; display: flex; align-items: center; justify-content: space-between; gap: 20px; color: var(--on-sky); font-size: .6875rem; font-weight: 700; white-space: nowrap; pointer-events: none; }
 #bar::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -20px; background: linear-gradient(var(--behind, transparent) 70%, transparent); } #bar.under { color: var(--paper); } #bar.on-paper { color: var(--ink); --behind: var(--paper); } #bar.on-paper::before { bottom: -6px; }
 #bar .lnk { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; pointer-events: auto; }
-#bar .lnk:hover, #bar .lnk:hover span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .28em; } #bar .lnk:focus-visible { outline-offset: -3px; } #bar #straight-in:focus-visible, #bar #manager:focus-visible { padding: 0 10px; margin-left: -10px; }
-#ways { display: flex; gap: 28px; }
+#bar .lnk:hover, #bar .lnk:hover span { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .3em; } #bar .lnk:focus-visible { outline-offset: -3px; } #bar #straight-in:focus-visible, #bar #manager:focus-visible { padding: 0 10px; margin-left: -10px; }
+#ways { display: flex; gap: 24px; }
 #straight-in:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
-#bar .short { display: none; }
 
 /* ------------------------------------------------------------------ what he says. no box: the words go straight on the sky */
 
@@ -61,12 +70,12 @@ a { color: inherit; }
 
 /* ------------------------------------------------------------------ fractions, set properly, because they mean nothing */
 
-.fr { display: inline-flex; align-items: center; gap: .14em; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; line-height: .92; }
-.fr .st { display: inline-flex; flex-direction: column; text-align: center; font-size: .56em; line-height: 1; }
-.fr .st u { text-decoration: none; padding: 0 .14em .14em; }
+.fr { display: inline-flex; align-items: center; gap: .14em; font-family: var(--title); font-weight: 700; line-height: .92; }
+.fr .st { display: inline-flex; flex-direction: column; text-align: center; font-size: .56em; line-height: .9; }
+.fr .st u { text-decoration: none; padding: 0 .14em; }
 .fr .st u:first-child { border-bottom: .085em solid currentColor; }
-.fr .st u:last-child { padding-top: .1em; padding-bottom: 0; }
-.pop { position: absolute; z-index: 9; display: flex; align-items: center; gap: .25em; line-height: 1; color: var(--ink); font-size: 1.6rem; font-weight: 900; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; background: var(--paper); padding: .1em .35em .14em; }
+.fr .st u:last-child { padding-top: .2em; }
+.pop { position: absolute; z-index: 9; display: flex; align-items: center; gap: .25em; color: var(--ink); font: 700 1.6rem/1 var(--title); transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; background: var(--paper); padding: .1em .35em .14em; }
 
 /* ---- written on the water ---- */
 #counts { position: absolute; z-index: 8; left: 0; right: 0; bottom: 0; pointer-events: none; color: var(--paper); }
@@ -77,15 +86,14 @@ a { color: inherit; }
 /* ------------------------------------------------------------------ whatever is in front of the pond */
 
 #page { position: absolute; z-index: 5; left: 0; right: 0; top: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #8d9bab transparent; overscroll-behavior: contain; }
-#page h2 { font: 400 clamp(2.4rem, 6vw, 4.4rem)/1 var(--title); }
-#page h3 { font: 400 1.5rem/1.2 var(--title); }
+#page h2 { font: 700 clamp(2.4rem, 6vw, 4.4rem)/1 var(--title); }
+#page h3 { font: 700 1.5rem/1.2 var(--title); }
 #page .icon { height: auto; max-width: none; }
 
 /* the names of the games, standing on the water. js/games.js puts them there, and draws what the water does with them */
 #page.menu { overflow: hidden; pointer-events: none; } .names button { pointer-events: auto; }
-#page.menu h2 { position: absolute; left: 0; right: 0; padding: 0 16px; text-align: center; color: var(--on-sky); opacity: 0; transition: opacity 1s; } #page.menu h2.printed { opacity: 1; }
 .names li { position: absolute; transform: translateX(-50%); overflow: hidden; } .names li.dry { overflow: visible; } .glass { position: absolute; }
-.names button { display: block; font-family: var(--title); line-height: 1; white-space: nowrap; color: #f6efe0; padding: 12px 14px 4px; }
+.names button { display: block; font-family: var(--title); font-weight: 700; line-height: 1; white-space: nowrap; color: #f6efe0; padding: 12px 14px 4px; }
 .names button::after { content: ""; display: block; height: 3px; margin-top: 2px; } .names button:hover::after, .names button:focus-visible::after { background: currentColor; }
 
 /* a sheet of paper, hung in the pond. the bottom of it is wet. (the water goes a few px past the bottom of the paper, or a line of dry paper shows there) */
@@ -95,13 +103,12 @@ a { color: inherit; }
 .sheet .lnk { color: var(--blue); } [data-whole] .in { margin-top: var(--bar); }
 
 /* general knowledge */
-.quiz .n { display: flex; align-items: center; gap: .5rem 1rem; font-size: 1.15rem; font-weight: 700; } .quiz .n .fr { font-size: 1.5rem; } .quiz .n .lnk { margin-left: auto; font-weight: 500; min-height: 40px; }
+.quiz .n { display: flex; align-items: center; gap: .5rem 1rem; font-size: 1.15rem; font-weight: 700; } .quiz .n .fr { font-size: 1.5rem; } .quiz .n .lnk { margin-left: auto; font-weight: 400; min-height: 40px; }
 #page.quiz h2 { margin-top: .5rem; font-size: clamp(2.1rem, 5.2vw, 3.7rem); line-height: 1.06; text-wrap: balance; }
 .quiz .opts { margin-top: 1.1rem; display: grid; gap: 4px; justify-items: start; }
 .quiz .opts li { display: flex; align-items: center; gap: 14px; font-size: 1.5rem; line-height: 1.2; }
 .quiz .opts .lnk { font-weight: 700; min-height: 44px; padding: 4px 0; } .quiz .opts .lnk:disabled { color: var(--ink); cursor: default; }
-.quiz .opts .right .lnk { text-decoration-thickness: 5px; } .quiz .opts .wrong .lnk { text-decoration: line-through; color: #5c6373; font-weight: 500; }
-.quiz .opts .right .lnk { font-weight: 900; }
+.quiz .opts .right .lnk { text-decoration-thickness: 5px; } .quiz .opts .wrong .lnk { text-decoration: line-through; color: #5c6373; font-weight: 400; }
 .quiz .opts .under { color: var(--paper); } .quiz .opts .under .lnk { color: #7ba3c6; } .quiz .opts .under .gunn-said { color: #c3e0bd; }
 .quiz .opts i { font-size: 1.15rem; font-style: normal; font-weight: 700; } .gunn-said { font: 400 30px/1 var(--gunn); color: var(--green); }
 .quiz .places { margin-top: 1.4rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 24px; } .quiz .places .lnk { font-size: 1.4rem; font-weight: 700; min-height: 44px; }
@@ -124,7 +131,7 @@ a { color: inherit; }
 .cross .cw button { position: relative; border: 2px solid var(--ink); background: #faf5e9; line-height: 1; text-align: center; }
 .cross .cw b { font-size: calc(var(--cell) * .58); font-weight: 700; }
 .cross .cw small { position: absolute; left: 3px; top: 2px; font-size: 11px; line-height: 1; font-weight: 700; }
-.cross[data-tiny=yes] .cw small { left: 1px; top: 1px; font-size: 9px; } .cross[data-tiny=yes] .cw .his small { display: none; }
+.cross[data-tiny=yes] .cw small, .cross[data-tight=yes] .cw .his small { left: 1px; top: 1px; font-size: 9px; } .cross[data-tight=yes] .cw .his b { position: relative; left: 2px; top: 2px; }      /* his letters are wide, so they keep out of the way of the number */
 .cross .cw .on { background: #cfdde6; } .cross .cw .cur { background: var(--gold); }
 .cross .cw .his b { font: 400 calc(var(--cell) * .92)/.8 var(--gunn); color: var(--green); }
 .cross .cw .ok { background: #dbe2cf; } .cross .cw .ok.on { background: #c2d2cb; }
@@ -152,7 +159,7 @@ a { color: inherit; }
 .shop .shelf { display: grid; grid-template-columns: minmax(270px, 1fr) repeat(2, minmax(0, 1.7fr)); gap: 34px 40px; }
 .shop .books { display: grid; gap: 22px; align-content: start; }
 .shop .books li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px 16px; align-items: end; } .shop .books img { display: block; width: 104px; height: 148px; object-fit: contain; object-position: left bottom; }
-.shop .books div > a { font-size: 1.2rem; line-height: 1.25; font-weight: 700; } .shop .books .usd { display: flex; align-items: center; font-size: 1.35rem; } .shop .books .ebook { font-size: 1.125rem; flex-wrap: wrap; } .shop .books .ebook a { margin-right: .5em; white-space: nowrap; } .shop .books .cost { display: inline-flex; align-items: center; }
+.shop .books div > a { font-size: 1.2rem; line-height: 1.25; font-weight: 700; } .shop .books .usd { display: flex; align-items: center; font: 700 1.35rem/1.35 var(--title); } .shop .books .ebook { font-size: 1.125rem; flex-wrap: wrap; } .shop .books .ebook a { margin-right: .5em; font: 400 1.125rem/1.35 var(--text); white-space: nowrap; } .shop .books .cost { display: inline-flex; align-items: center; }
 .shop .reads .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; margin-bottom: 14px; }
 .shop .reads ul { columns: 2; column-gap: 28px; } .shop .reads li { break-inside: avoid; padding: 0 6px 13px 0; } .shop .reads li a { display: inline; font-size: 1.125rem; line-height: 1.25; font-weight: 700; text-decoration-thickness: 1.5px; text-underline-offset: 3px; } .shop .reads a:hover { text-decoration-thickness: 3px; }
 .shop .reads .at { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; font-size: 1rem; line-height: 1.35; } .shop .reads .at .fr { font-size: 1.3rem; margin-right: .3em; } .shop .reads .hour { display: inline-flex; align-items: center; }
@@ -177,10 +184,10 @@ a { color: inherit; }
 .way-out { position: sticky; top: 0; z-index: 2; height: 0; text-align: right; } #never-mind { margin: 12px 14px 0 0; padding: 0 10px; min-height: 44px; font-weight: 700; background: var(--paper); }
 .office { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 0 40px; padding: 36px 40px 12px; }
 .office figure { align-self: start; background: #fbf8ef; border: 14px solid #1a2440; padding: 16px; } .office img { display: block; width: 100%; height: auto; }
-.office h2 { font: 400 2.9rem/1 var(--title); margin-bottom: 14px; } .office p { margin-bottom: 12px; } .office h3 { font: 700 1.125rem/1.35 var(--text); margin-bottom: 4px; }
+.office h2 { font: 700 2.7rem/1 var(--title); margin-bottom: 14px; } .office p { margin-bottom: 12px; } .office h3 { font: 700 1.125rem/1.35 var(--text); margin-bottom: 4px; }
 .office a, #never-mind { color: var(--blue); text-underline-offset: .2em; text-decoration-thickness: 1.5px; } .office a:hover { text-decoration-thickness: 3px; }
 .office .ways-in { font-size: 1.35rem; line-height: 1.35; } .office .ways-in a { font-weight: 700; white-space: nowrap; }
-.office li { padding: 3px 0; }
+.office li { padding: 3px 0; } .office .thanks { font-size: .875rem; margin: 14px 0 0; }
 .witness { grid-column: 1 / -1; display: flex; align-items: flex-end; gap: 14px; margin-top: 8px; min-height: 144px; } .witness canvas { flex: none; width: 144px; height: 144px; margin-left: -8px; } .office .witness p { font: 400 30px/1.02 var(--gunn); margin-bottom: 56px; }
 
 .plain { position: relative; z-index: 40; max-width: 38rem; margin: 80px auto; padding: 24px; background: var(--paper); } .plain p { margin-top: 12px; }
@@ -227,7 +234,7 @@ a { color: inherit; }
   .words .side { margin-top: 2px; } .words .side h3 { font-size: 1.1rem; margin: 0; } #page.words .side p { margin: 0; } .words .mine li { font-size: 1rem; } .words .his li { font-size: 22px; }
 }
 @media (max-width: 619px) {
-  :root { --bar: 48px; } #bar { padding: 0 16px; font-size: 1rem; gap: 12px; } #ways { gap: 18px; } #bar .long { display: none; } #bar .short { display: inline; } #bar .sound .long { display: inline; } #bar .sound .short { display: none; }
+  :root { --bar: 48px; } #bar { padding: 0 16px; font-size: .65rem; gap: 12px; } #ways { gap: 16px; }
   #counts p { bottom: 12px; } #counts .left { left: 14px; } #counts .right { right: 14px; } #counts .fr { font-size: 2.1rem; } #counts small { font-size: 1rem; margin-bottom: 6px; }
   .shop section { padding-left: 18px; padding-right: 18px; } #page.shop h2 { font-size: 2.7rem; }
   .shop .shelf { grid-template-columns: minmax(0, 1fr); gap: 26px; } .shop .goods { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 34px 16px; }
@@ -235,7 +242,5 @@ a { color: inherit; }
   .office { grid-template-columns: minmax(0, 1fr); padding: 18px 18px 10px; } .office figure { width: 190px; margin-bottom: 18px; border-width: 10px; padding: 10px; } .office .ways-in { font-size: 1.15rem; } .office h2 { font-size: 2.4rem; }
   .witness canvas { width: 96px; height: 96px; } .witness { min-height: 104px; } .office .witness p { font-size: 26px; margin-bottom: 40px; }
 }
-@media (max-width: 400px) { #bar .sound .long { display: none; } #bar .sound .short { display: inline; } #bar .sound.off .short { text-decoration: line-through; text-decoration-thickness: 2px; } }
-@media (max-width: 375px) { #bar { gap: 8px; } #ways { gap: 13px; } }
-@media (max-width: 345px) { #bar { font-size: .9rem; padding: 0 13px; } #ways { gap: 11px; } }
-@media (prefers-reduced-motion: reduce) { .shaking, .cross .cw .no { animation: none; outline: 3px solid var(--red); } #page.menu h2 { transition: none; } }
+@media (max-width: 345px) { #bar { padding: 0 12px; gap: 8px; } #ways { gap: 10px; } }
+@media (prefers-reduced-motion: reduce) { .shaking, .cross .cw .no { animation: none; outline: 3px solid var(--red); } }

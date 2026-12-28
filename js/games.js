@@ -1,4 +1,4 @@
-/* "who's smarter ?": the names on the water, and the four games. All of them pay in fractions.
+/* The names on the water, and the four games. All of them pay in fractions.
    Every game is one short round. Win it, and the next one is harder. After a few of them, gunn decides that he's closed. */
 U.games = (() => {
   'use strict';
@@ -17,7 +17,7 @@ U.games = (() => {
     if (game) { await place.fill(); return gone(my) ? 0 : GAMES[game](); }
     const list = names(); hudMenu();
     await place.fill(side => { if (!gone(my)) list.up(side); }); if (gone(my)) return;
-    list.up(-1); list.up(1); list.title(); idle = 0; toKeys(list.ul); say(L.welcome);
+    list.up(-1); list.up(1); idle = 0; toKeys(list.ul); say(L.welcome);
   }
   const tally = () => ['you / gunn', stack(mem.tally.you, mem.tally.him)];
 
@@ -36,12 +36,12 @@ U.games = (() => {
     if (closed || !extra) { await say(line, { hold: 1.4 }); if (gone(my)) return; }
     if (closed) return closing(my, who);
     let sold = false; if (!extra && !first) { if (U.pitch.due()) { sold = true; await U.pitch.money(); } else if (shut.n % 2 === 0) { sold = true; await U.pitch.go(); } if (gone(my)) return; }
-    const picks = extra ? [extra, L.again, L.another] : [L.again, L.another, L.shop[0]];
+    const picks = extra ? [extra, L.again, L.another] : [L.again, L.another, L.shop];
     const a = await say(extra ? line : first ? L.verdict : sold ? bag('so', L.so) : who === 'you' ? bag('youWin', L.youWin) : who === 'him' ? bag('heWins', L.heWins) : L.nobodyWins, { picks, hold: 1e6 }); if (gone(my)) return;
     const what = picks[a];
     if (extra && what === extra) { U.pitch.opened(extra.s, 'story'); await wait(3); return gone(my) ? 0 : menu(); }
     if (what === L.again) return GAMES[id](true);
-    const parting = what === L.shop[0] ? await U.shop.visit() : ''; if (!gone(my)) menu(false, parting);
+    const parting = what === L.shop ? await U.shop.visit() : ''; if (!gone(my)) menu(false, parting);
   }
   /* closing time. he eats the paper, if there is any. then you go to the shop, and he has something for you to read */
   async function closing(my, who) {
@@ -57,14 +57,14 @@ U.games = (() => {
 
   let idle = 0, standing = [];
   function names() {
-    const box = U.openPage('menu'), h2 = make('h2', '', L.title), ul = make('ul', 'names');
+    const box = U.openPage('menu'), ul = make('ul', 'names'); ul.setAttribute('aria-label', 'games');
     standing = Object.entries(L.games).map(([id, name]) => {
       const li = make('li'), b = make('button', '', name), glass = make('canvas', 'glass'); b.type = 'button'; b.onclick = () => { snd.good(); GAMES[id](); }; b.inert = true; b.style.transform = 'translateY(105%)'; glass.setAttribute('aria-hidden', 'true'); li.append(b); ul.append(li); box.append(glass);
       return { id, li, b, glass, name, side: 0, on: false, up: 0 };
     });
-    box.append(h2, ul); lay();
+    box.append(ul); lay();
     return {
-      ul, title() { h2.classList.add('printed'); },
+      ul,
       up(side) {
         standing.filter(n => !n.on && n.side === side).forEach((n, i) => { n.on = true; wait(i * .14).then(() => { if (!n.li.isConnected) return; snd.tone(300, 520, .12, .03, 'sine');
           tween(CALM ? .01 : .5, k => { n.up = k; n.b.style.transform = k < 1 ? `translateY(${105 * (1 - k)}%)` : ''; }, ease.out).then(() => { n.b.inert = false; n.li.classList.add('dry'); }); }); });
@@ -73,17 +73,16 @@ U.games = (() => {
   }
   /* far away and small, or close and big: [across, down, size]. down is how far it is from the bank to his pad. if it's right above him it stops short of his flower */
   function lay() {
-    const { W, H, P } = U, hz = place.horizon(), deep = seat() - hz, h2 = $('h2', page), low = W >= 620 || W > H, k = place.sharp();
-    const f = low ? clamp(W * .031, W < 700 ? 18 : 23, 60) : clamp(W * .06, 17, 32) - (W < 350 ? 2 : 0), edge = low ? 40 : W < 380 ? 12 : 16, [a, b] = H < 480 ? [.27, .74] : [.3, .68], at = low ? { quiz: [.31, a, .8], words: [.69, a, .8], fractions: [.17, b, 1.12], cross: [.83, b, 1.12] } : { quiz: [.37, .25, .88], fractions: [.6, .5, .97], words: [.18, .82, .95], cross: [.83, .82, .95] };
+    const { W, H, P } = U, hz = place.horizon(), deep = seat() - hz, low = W >= 620 || W > H, k = place.sharp();
+    const f = low ? clamp(W * .031, W < 700 ? 18 : 23, 60) : clamp(W * .0535, 17, 32), edge = low ? 40 : W < 380 ? 12 : 16, [a, b] = H < 480 ? [.27, .74] : [.3, .68], x1 = H < 480 ? .28 : .31, at = low ? { quiz: [x1, a, .8], words: [1 - x1, a, .8], fractions: [.17, b, 1.12], cross: [.83, b, 1.12] } : { quiz: [.37, .25, .88], fractions: [.6, .5, .97], words: [.18, .82, .95], cross: [.83, .82, .95] };
     standing.forEach(n => {
       const [x, y, s] = at[n.id], px = Math.round(f * s); n.side = x < .5 || (!low && n.id === 'quiz') ? -1 : 1; n.b.style.fontSize = px + 'px';
       const w = n.li.offsetWidth, half = w / 2 + edge - 14, mid = clamp(W * x, half, W - half), over = Math.abs(mid - W / 2) < w / 2 + 8 * P, line = Y(Math.round(Math.min(hz + deep * y, over ? seat() - 37 - (px + 4) / P : 1e4))); Object.assign(n.li.style, { left: mid + 'px', top: line - n.li.offsetHeight + 'px' });
       /* the same name again, as a picture, for the water */
-      const p = n.print = make('canvas'), c = p.getContext('2d'), st = getComputedStyle(n.b), tall = n.tall = Math.ceil(px * 1.12); p.width = Math.ceil(w * k); p.height = Math.ceil(tall * k); c.scale(k, k); c.font = `400 ${px}px ${st.fontFamily}`; c.fillStyle = PAL.T; c.textAlign = 'center'; c.fillText(n.name, w / 2, px * .88);
+      const p = n.print = make('canvas'), c = p.getContext('2d'), st = getComputedStyle(n.b), tall = n.tall = Math.ceil(px * 1.12); p.width = Math.ceil(w * k); p.height = Math.ceil(tall * k); c.scale(k, k); c.font = `700 ${px}px ${st.fontFamily}`; c.fillStyle = PAL.T; c.textAlign = 'center'; c.fillText(n.name, w / 2, px * .88);
       n.glass.width = Math.ceil((w + 16) * k); n.glass.height = Math.ceil(tall * .9 * k); Object.assign(n.glass.style, { left: mid - w / 2 - 8 + 'px', top: line + 3 + 'px', width: w + 16 + 'px', height: tall * .9 + 'px' });
       const row = (line - U.OY) / P; n.box = [(mid - w / 2 - U.OX) / P, row - (px + 8) / P, (mid + w / 2 - U.OX) / P, row + (tall * .9 + 6) / P];
     });
-    const top = U.bar.offsetHeight, room = Y(hz) - 9 * P - top, size = Math.min(low ? W * .052 : W * .115, room * (H < 480 ? .66 : .5)); h2.style.fontSize = size + 'px'; h2.style.top = top + (room - h2.offsetHeight) * .46 + 'px';
     place.names = standing.map(n => n.box);
   }
   /* what the water does with them: it's them again, upside down and paler. it's drawn a row at a time. each row is pushed a little to one side, and the deeper it goes, the more the water breaks it up.
@@ -102,7 +101,7 @@ U.games = (() => {
   function hudMenu() { hud({ bare: true, stop: () => U.goHome().then(there => { if (there) say(L.stopped); }), stopText: L.leave, more: [[L.shop, async () => { const now = U.run, parting = await U.shop.visit(); if (!gone(now)) menu(false, parting); }]] }); }
   async function menu(first, parting) {
     const my = enter('menu'); hudMenu(); if (!await clear(my, false)) return;
-    const list = names(); list.up(-1); list.up(1); list.title(); idle = 0; toKeys(list.ul);
+    const list = names(); list.up(-1); list.up(1); idle = 0; toKeys(list.ul);
     say(parting || (first ? L.welcome : next('another', L.pickAnother)));
   }
   U.modes.menu = {
@@ -278,12 +277,12 @@ U.games = (() => {
   }
   async function quiz(again, lost) {
     const my = enter('quiz'), hard = level.quiz, score = { you: 0, him: 0 }; N.on = false; hud({ stop: () => menu(), stopText: L.stop, right: () => ['you / gunn', stack(score.you, score.him)] });
-    if (!await clear(my, U.H < 700)) return;                                // if there isn't much room, he gets out of the way of the questions too
-    let where = U.pretend.place || mem.place;
-    if (!QUESTIONS[where] && !ASKS.isCode(where)) {
+    let where = U.pretend.place || mem.place; const tight = U.H < 700, known = QUESTIONS[where] || ASKS.isCode(where);
+    if (!await clear(my, tight && known)) return;                           // if there isn't much room, he gets out of the way of the questions too
+    if (!known) {
       const g = lost ? '' : ASKS.guess(), a = g ? await say(fill(K.where, { place: ASKS.called(g) }), { picks: K.whereYesNo, hold: 1e6 }) : 1; if (gone(my)) return;
-      if (a === 0) where = g; else { say(g || lost ? K.whereElse : K.whereUnknown, { hold: 1e6 }); where = await whichPlace(my); if (gone(my)) return; }
-      mem.place = where; remember();
+      if (a === 0) where = g; else { await place.dive(tight); if (gone(my)) return; say(g || lost ? K.whereElse : K.whereUnknown, { hold: 1e6 }); where = await whichPlace(my); if (gone(my)) return; }
+      mem.place = where; remember(); await place.dive(tight); if (gone(my)) return;
     }
     if (!asking || asking.where !== where) asking = { where, ask: ASKS.starting(where), n: 0 };
     await say(again ? next('qmore', K.more) : where === 'animals' ? K.noIdea : fill(QUESTIONS[where] ? K.intro : K.introAway, { place: ASKS.called(where) }), { hold: 1.2 }); if (gone(my)) return;
@@ -508,14 +507,17 @@ U.games = (() => {
   function fitCross() {
     const { W, P } = U, d = page.dataset, keys = $('.keys', page), tall = page.clientHeight - margin(); d.keys = stacked() ? 'under' : TOUCH ? 'beside' : 'none'; d.list = stacked() ? 'no' : 'yes';
     if (d.keys === 'beside' && $('.side', page).offsetHeight + keys.offsetHeight > tall - 8 * P - 26) d.list = 'no';
+    /* if only one clue shows at a time, it gets as much room as the longest one needs, so nothing moves when you pick another */
+    Z.clue.style.minHeight = ''; if (d.list === 'no') { const most = Math.max(...Z.put.map(p => { showClue(p); return Z.clue.offsetHeight; })); Z.clue.style.minHeight = most + 'px'; if (Z.now) showClue(Z.now); }
     const room = tall - (stacked() ? 14 * P + Z.clue.offsetHeight + keys.offsetHeight + 12 : foot()), across = W < 640 ? W - 30 : page.clientWidth * (stacked() ? 1 : .56) - (stacked() ? 88 : 44);
-    const cell = Math.floor(clamp(Math.min(room / Z.h, across / Z.w), 18, U.P > 4 ? 76 : 60)); page.style.setProperty('--cell', cell + 'px'); d.tiny = cell < 34 ? 'yes' : 'no';
+    const cell = Math.floor(clamp(Math.min(room / Z.h, across / Z.w), 18, U.P > 4 ? 76 : 60)); page.style.setProperty('--cell', cell + 'px'); d.tiny = cell < 34 ? 'yes' : 'no'; d.tight = cell < 46 ? 'yes' : 'no';
   }
   function paintCross() {
     Object.values(Z.at).forEach(c => { c.el.firstChild.textContent = c.got; c.el.className = (c.his ? 'his ' : '') + (c.ok ? 'ok ' : '') + (Z.now && Z.now.cells.includes(c.k) ? 'on ' : '') + (Z.now && Z.now.cells[Z.i] === c.k ? 'cur' : ''); });
     Z.put.forEach(p => { p.li.className = (p.done ? 'done ' : '') + (p === Z.now ? 'on' : ''); });
-    if (Z.now) { Z.clue.innerHTML = ''; Z.clue.append(make('b', '', Z.now.n + (Z.now.down ? ' ↓ ' : ' → ')), Z.now.q); }
+    if (Z.now) showClue(Z.now);
   }
+  function showClue(p) { Z.clue.replaceChildren(make('b', '', p.n + (p.down ? ' ↓ ' : ' → ')), p.q); }
   function pickClue(p, k) {
     if (!p) return; Z.now = p;
     if (p.done === 'him' && !Z.told) { Z.told = true; mutter(CW.mineRight); }

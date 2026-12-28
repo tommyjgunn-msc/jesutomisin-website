@@ -55,7 +55,7 @@ const U = (() => {
   /* the four heights that matter, as rows. they stay where they are once the page has a size, except that in a short window he floats lower while there's a puzzle up */
   const GROUND = 6;                                                                     // how thick the floor is
   const ground = () => U.R - GROUND;                                                    // what he stands on when there's no water
-  const talk = () => small() && U.H > 560 ? clamp(Math.round(U.R * .235), 44, 68) : clamp(Math.round(U.R * .205), 34, 50);
+  const talk = () => small() ? clamp(Math.round(U.R * .235), clamp(Math.round(U.R * .27), 40, 50), 68) : clamp(Math.round(U.R * .205), 34, 50);
   const seat = () => U.R - talk() + Math.round(U.pond.low);                             // where his lily pad floats. what he says goes underneath
   const brim = () => seat() - (U.H < 400 ? 8 : 15);                                     // where a sheet of paper meets the water. on a phone that's lying on its side it comes closer to him
 
@@ -84,11 +84,26 @@ const U = (() => {
     for (let i = waits.length - 1; i >= 0; i--) { const w = waits[i]; if (w.fn ? w.fn() : U.clock >= w.at) { waits.splice(i, 1); w.r(); } }
   }
 
-  /* ------------------------------------------------------------------ sound. nothing plays until you say yes to a game */
+  /* ------------------------------------------------------------------ sound. nothing plays until you say yes to a game.
+     the water is recordings of real water, in sounds/. they're fetched while you're on the front page. everything else is made here */
 
+  const WATER = ['pop', 'rise', 'drain', 'splash', 'splash2'], sent = {}, clips = {}, playing = new Set();
   const snd = {
     ctx: null, on: true,
-    start() { try { this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)(); this.ctx.resume(); } catch (e) { this.on = false; } },
+    fetch() { WATER.forEach(k => { sent[k] = sent[k] || fetch(`sounds/${k}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); }); },
+    start() {
+      try { this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)(); this.ctx.resume(); } catch (e) { this.on = false; return; }
+      this.fetch(); WATER.forEach(k => { if (k in clips) return; clips[k] = null; sent[k].then(b => { if (b) this.ctx.decodeAudioData(b, a => { clips[k] = a; }, () => {}); }); });
+    },
+    /* plays a recording. swell: it starts quietly and takes that many seconds to get to its full loudness. gives back a function that fades it out */
+    play(k, vol, swell = 0, speed = 1) {
+      const a = clips[k]; if (!this.ctx || !this.on || !a) return () => {};
+      const s = this.ctx.createBufferSource(), g = this.ctx.createGain(), t = this.ctx.currentTime; s.buffer = a; s.playbackRate.value = speed;
+      g.gain.setValueAtTime(swell ? vol * .3 : vol, t); if (swell) g.gain.linearRampToValueAtTime(vol, t + swell);
+      const stop = (secs = .1) => { const now = this.ctx.currentTime, v = g.gain.value; g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(v, now); g.gain.linearRampToValueAtTime(0, now + secs); s.stop(now + secs); };
+      s.connect(g).connect(this.ctx.destination); s.onended = () => playing.delete(stop); playing.add(stop); s.start(); return stop;
+    },
+    turn(on) { this.on = on; if (!on) playing.forEach(stop => stop()); },
     tone(f, to, d, vol = .05, type = 'square', delay = 0) {
       if (!this.ctx || !this.on) return;
       const t = this.ctx.currentTime + delay, o = this.ctx.createOscillator(), g = this.ctx.createGain();
@@ -96,11 +111,10 @@ const U = (() => {
       g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
       o.connect(g).connect(this.ctx.destination); o.start(t); o.stop(t + d + .02);
     },
-    /* up: comes in slowly and goes out slowly, like water, instead of starting with a bang */
-    noise(d, vol, cut, to = cut, up = false) {
+    noise(d, vol, cut, to = cut) {
       if (!this.ctx || !this.on) return;
       const n = Math.floor(this.ctx.sampleRate * d), b = this.ctx.createBuffer(1, n, this.ctx.sampleRate), a = b.getChannelData(0), t = this.ctx.currentTime;
-      for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (up ? Math.sin(i / n * Math.PI) : 1 - i / n);
+      for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n);
       const s = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
       s.buffer = b; f.type = 'lowpass'; f.frequency.setValueAtTime(cut, t); f.frequency.linearRampToValueAtTime(to, t + d); g.gain.value = vol;
       s.connect(f).connect(g).connect(this.ctx.destination); s.start();
@@ -112,13 +126,13 @@ const U = (() => {
     back() { this.tone(330, 660, .1, .03, 'triangle'); },
     good() { this.tone(520, 520, .07, .03); this.tone(780, 780, .12, .03, 'square', .08); },
     no() { this.tone(150, 110, .16, .04); },
-    splash() { this.noise(.45, .1, 1300); this.tone(260, 70, .3, .04, 'sine'); },
+    splash() { this.play(next('splash', ['splash', 'splash2']), .36, 0, rand(.95, 1.07)); },
     tick() { this.tone(900, 900, .03, .014); },
     boom() { this.noise(.9, .35, 420); this.tone(120, 25, .7, .14, 'sine'); },
-    pop() { this.tone(110, 620, .09, .12, 'sine'); this.noise(.06, .12, 2400); },
+    pop(vol = .5) { this.play('pop', vol); },
     thud() { this.tone(120, 45, .16, .14, 'sine'); this.noise(.07, .1, 500); },
-    water(d) { this.noise(d, .085, 320, 900, true); for (let i = 0; i < d * 4; i++) this.tone(rand(180, 300), rand(340, 520), .09, .018, 'sine', .15 + i / 4 + rand(0, .1)); },
-    gurgle(d) { this.noise(d, .08, 800, 260, true); for (let i = 0; i < d * 6; i++) this.tone(rand(240, 380), rand(90, 150), .1, .022, 'sine', d * .45 + i / 11); },
+    water(secs) { return this.play('rise', .42, secs * .7); },
+    gurgle() { this.play('drain', .42); },
     paper() { this.noise(.16, .05, 3800, 1600); },
   };
 
@@ -526,12 +540,12 @@ const U = (() => {
   /* if there isn't room for his words and the numbers, the numbers go away until he's finished */
   function hush(b) { ['.left', '.right'].forEach((q, i) => { const p = $(q, counts), w = written.find(w => w.p === p); p.classList.toggle('shh', !!(b && w && b[0] < w[2] && b[2] > w[0] && b[1] < w[3] && b[3] > w[1])); }); }
   function hud(o) { hudIs = o; ways.innerHTML = ''; bar.classList.toggle('still', !!o); counts.hidden = !o || !!o.bare; if (!o) return;
-    const add = (t, fn, cls = '') => { const b = make('button', 'lnk ' + cls); (Array.isArray(t) ? t : [t]).forEach((x, i, all) => b.append(make('span', all.length > 1 ? ['long', 'short'][i] : '', x))); b.onclick = fn; ways.append(b); return b; };
-    o.sound = add(['', 'sound'], () => { snd.on = !snd.on; showHud(); }, 'sound'); (o.more || []).forEach(m => add(...m)); if (o.stop) add(o.stopText || 'stop', o.stop, 'stop'); showHud();
+    const add = (t, fn, cls = '') => { const b = make('button', 'lnk ' + cls, t); b.type = 'button'; b.onclick = fn; ways.append(b); return b; };
+    o.sound = add('', () => { snd.turn(!snd.on); showHud(); }, 'sound'); (o.more || []).forEach(m => add(...m)); if (o.stop) add(o.stopText || 'stop', o.stop, 'stop'); showHud();
   }
   function showHud() {
     if (!hudIs) return;
-    hudIs.sound.firstChild.textContent = snd.on ? 'sound: on' : 'sound: off'; hudIs.sound.classList.toggle('off', !snd.on); hudIs.sound.setAttribute('aria-label', hudIs.sound.firstChild.textContent);
+    hudIs.sound.textContent = snd.on ? 'sound: on' : 'sound: off';
     if (hudIs.bare) return;
     $('.left span', counts).innerHTML = frHTML(purse.lie || purse.now);
     const r = hudIs.right && hudIs.right(); $('.right', counts).hidden = !r; if (r) { $('.right small', counts).textContent = r[0]; $('.right span', counts).innerHTML = r[1]; }
@@ -539,19 +553,18 @@ const U = (() => {
   }
   /* where the writing is, so that nothing else gets in the way of it */
   function measure() { written = counts.hidden ? [] : ['.left', '.right:not([hidden])'].map(q => $(q, counts)).filter(Boolean).map(e => { const r = e.getBoundingClientRect(); return Object.assign([cellX(r.left) - 2, cellY(r.top) - 1, cellX(r.right) + 2, cellY(r.bottom) + 1], { p: e }); }); }
-  /* the lettering comes from google. all of it is sent for at the start, and gunn waits a moment for his before he says hello (frog.js).
+  /* all of the lettering is sent for at the start, and gunn waits a moment for his before he says hello (frog.js).
      when it arrives the words change size but the window hasn't, so only what's written is measured again */
   U.lettered = !document.fonts;
   if (document.fonts) {
-    const send = () => Promise.all(["400 32px 'Jersey 10'", "400 40px 'Zen Antique'", "500 18px 'Zen Old Mincho'", "700 18px 'Zen Old Mincho'"].map(f => document.fonts.load(f))).then(all => { if (all[0].length) U.lettered = true; }, () => {});
-    const sheet = $('link[href*="fonts.googleapis"][onload]'); if (sheet) sheet.addEventListener('load', send); send();
+    document.fonts.load("32px 'Jersey 10'").then(f => { U.lettered = f.length > 0; }, () => {}); ['700 18px Biotrip', '18px Biotrip', '40px Blinko'].forEach(f => document.fonts.load(f, 'a1').catch(() => {}));
     document.fonts.addEventListener('loadingdone', () => { if (!U.C) return; measure(); const m = U.modes[U.mode]; if (m && m.fonts) m.size(); });
   }
   const writing = () => written.concat(voice.open && voice.box ? [voice.box] : []);
 
   return Object.assign(U, {
     $, make, rand, clamp, lerp, hyp, TAU, CALM, TOUCH, Q, sky, stage, ctx, page, bar, bag, next, shuffle, ease, tween,
-    mem, remember, pretend, today, X, Y, cellX, cellY, size, small, GROUND, ground, seat, brim, wait, until, tickWaits, snd,
+    mem, remember, pretend, today, X, Y, cellX, cellY, size, small, GROUND, ground, talk, seat, brim, wait, until, tickWaits, snd,
     gunn, feel, mouthOf, wearing, has, headroom, stand, corner, middle, onPad, inWater, spot, sit, bob, DIP, hopTo, tickGunn, drawGunn, puff, puffs, tickPuffs, drawPuffs,
     fill, voice, say, mutter, remark, tongue, lick, tickTongue, drawTongue, stopTongue, paperEdge, drawBug,
     splat, tickSplats, clearSplats, bits, burst, tickBits,

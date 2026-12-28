@@ -234,5 +234,6 @@
   /* he comes up from below the page */
   gunn.y = U.R + 4; U.hopTo(gunn, U.corner, 1, .7, 20);
   if (U.straight) U.straightIn();
+  setTimeout(() => snd.fetch(), 1200);                                      // the sound of the water, before anybody needs it
   requestAnimationFrame(t => { last = t; frame(t); });
 })();

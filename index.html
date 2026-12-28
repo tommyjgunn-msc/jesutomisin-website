@@ -14,15 +14,13 @@
 <meta property="og:image" content="https://jesutomisin.vercel.app/images/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="a small green frog with a flower on his head, sitting in a pond at sunset, under the words: who's smarter ?">
+<meta property="og:image:alt" content="a small green frog with a flower on his head, sitting on a lily pad in a pond at sunset, with the names of four games written on the water">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="images/gunn.png">
 <link rel="apple-touch-icon" href="images/gunn-big.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- media="print" is so that gunn doesn't have to wait for the fonts -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Zen+Antique&family=Zen+Old+Mincho:wght@500;700;900&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Zen+Antique&family=Zen+Old+Mincho:wght@500;700;900&display=swap"></noscript>
+<!-- the lettering on the front page. the rest is in css/pond.css -->
+<link rel="preload" href="css/type/Jersey10-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="css/type/Biotrip-Bold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="css/pond.css">
 </head>
 <body>
@@ -37,7 +35,7 @@
 
 <main id="sky">
   <h1 class="unseen">jesutomisin ipinmoye</h1>
-  <div id="far" aria-hidden="true"></div>             <!-- the sky, the far bank and the water -->
+  <div id="far" aria-hidden="true"></div>             <!-- the sky, the weather, the far bank and the water -->
   <canvas id="goo" aria-hidden="true"></canvas>       <!-- what's left of the bugs -->
   <section id="page" hidden></section>                <!-- the names of the games, a sheet of paper, or the shop -->
   <canvas id="stage" aria-hidden="true"></canvas>     <!-- gunn -->
@@ -68,6 +66,7 @@
         <li><a href="https://storystoryoh.wordpress.com/2020/09/10/book-review-windows-by-jesutomisin-ipinmoye/" target="_blank" rel="noopener">a review of "windows" in storystoryoh, 2020</a></li>
         <li><a href="https://app.thestorygraph.com/book_reviews/57d19ff7-7949-4876-9e37-5354e60ebab5" target="_blank" rel="noopener">various reviews of "windows" on thestorygraph, 2020</a></li>
       </ul>
+      <p class="thanks">the weather is from <a href="https://open-meteo.com/" target="_blank" rel="noopener">open-meteo</a></p>   <!-- their licence asks for this -->
     </div>
     <div class="witness"><canvas width="48" height="48" aria-hidden="true"></canvas><p role="status"></p></div>
   </div>
@@ -89,6 +88,7 @@
 <script src="js/icons.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/pond.js"></script>
+<script src="js/weather.js"></script>
 <script src="js/questions.js"></script>
 <script src="js/shop.js"></script>
 <script src="js/pitch.js"></script>

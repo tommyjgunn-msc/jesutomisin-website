@@ -103,7 +103,7 @@ U.shop = (() => {
   }
 
   function draw(one) {
-    const box = make('div', 'in'), back = make('div', 'print'); back.setAttribute('aria-hidden', 'true'); back.append(make('canvas'), make('canvas', 'clean'));
+    const box = make('div', 'in'), back = make('div', 'print'); back.setAttribute('aria-hidden', 'true'); back.append(make('canvas'), make('canvas'));
     box.append(back, forYou(one), forFrog(), forFamily()); if (mem.own.snorkel) box.append(theSite());
     U.openPage('shop').append(box); painted = ''; paint(); if (watch) watch.disconnect(); watch = new ResizeObserver(paint); watch.observe(box);
   }
@@ -112,11 +112,12 @@ U.shop = (() => {
   function paint() {
     const box = $('.shop > .in'); if (!box) return;
     const at = [...box.querySelectorAll('section')].slice(1).map(s => s.offsetTop), tall = box.offsetHeight, key = [place.name, U.W, tall].concat(at).join(); if (key === painted) return; painted = key; sky = place.name;
-    const [a, b] = $('.print', box).children; colour = place.scroll(a, b, water = at[0], tall, at.slice(1)); top();
+    const [a, b] = $('.print', box).children; colour = place.scroll(a, b, at[0], tall, at.slice(1)); top();
   }
-  /* the words at the top of the window have whatever colour is behind them, so what's on the shelves goes away under them */
-  let colour = null, water = 0;
-  function top() { if (!colour) return; const y = page.scrollTop + U.bar.offsetHeight / 2; U.bar.style.setProperty('--behind', colour(y)); U.bar.classList.toggle('under', y > water + 20); }
+  /* the words at the top of the window have whatever colour is behind them, so what's on the shelves goes away under them. they're light when that's dark, and dark when it's light */
+  let colour = null;
+  const light = c => [.21, .72, .07].reduce((t, k, i) => t + k * (parseInt(c.substr(1 + i * 2, 2), 16) / 255) ** 2.2, 0);
+  function top() { if (!colour) return; const c = colour(page.scrollTop + U.bar.offsetHeight / 2); U.bar.style.setProperty('--behind', c); U.bar.classList.toggle('under', light(c) < .18); }
   function untop() { colour = null; U.bar.style.removeProperty('--behind'); U.bar.classList.remove('under'); }
 
   /* ------------------------------------------------------------------ buying, wearing, eating */
