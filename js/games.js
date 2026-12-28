@@ -1,8 +1,8 @@
-/* "who's smarter than a frog ?": the names on the water, and the four games. All of them pay in fractions.
-   None of them has an end. They get harder for as long as you keep going, until you lose, or until gunn decides that he's closed. */
+/* "who's smarter ?": the names on the water, and the four games. All of them pay in fractions.
+   Every game is one short round. Win it, and the next one is harder. After a few of them, gunn decides that he's closed. */
 U.games = (() => {
   'use strict';
-  const { $, make, rand, clamp, lerp, hyp, CALM, TOUCH, bag, next, shuffle, mem, remember, wait, until, tween, ease, snd, gunn, feel, fill, voice, say, mutter, remark, tongue, lick, splat, burst, pond, place, seat, brim, X, Y, cellX, cellY, sky, page, frText, frHTML, fr, stack, aWorth, purse, pay, hud, showHud, toKeys } = U, L = LINES, ASKS = U.asks;
+  const { $, make, rand, clamp, hyp, CALM, TOUCH, bag, next, shuffle, mem, remember, wait, until, tween, ease, snd, gunn, feel, fill, voice, say, mutter, remark, tongue, lick, splat, pond, place, seat, brim, Y, cellX, cellY, sky, page, frText, stack, aWorth, purse, pay, hud, showHud, toKeys } = U, L = LINES, ASKS = U.asks;
   const gone = my => my !== U.run;
 
   /* ------------------------------------------------------------------ getting in, getting out, and keeping score */
@@ -20,74 +20,84 @@ U.games = (() => {
     list.up(-1); list.up(1); list.title(); idle = 0; toKeys(list.ul); say(L.welcome);
   }
   const tally = () => ['you / gunn', stack(mem.tally.you, mem.tally.him)];
-  const count = who => { if (who === 'same') return; mem.tally[who]++; remember(); };
 
-  /* who was smarter, and what now ? */
+  /* how hard each game is. it goes up when you win.
+     and how many rounds you get before he closes. it's different every time, and he doesn't tell you. ?shut=1 makes it one */
+  const level = { quiz: 0, cross: 0, words: 0, fractions: 0 }, shut = { n: 0, at: 0, from: 0 }, ASKED = parseInt(U.Q.get('shut'), 10);
+  const opening = () => Object.assign(shut, { n: 0, at: ASKED > 0 ? ASKED : 2 + Math.floor(Math.random() * 4), from: U.clock }); opening();
+  const minutes = () => { const n = Math.round((U.clock - shut.from) / 60); return n < 2 ? 'a whole minute' : `${ASKS.NUMBERS[Math.min(20, n)]} minutes`; };
+
+  /* the end of a round. who was smarter: 'you', 'him' or 'same'. line: what he says about it. extra: a link, if the round was about one of the stories */
   async function finish(my, id, who, line, extra) {
     sky.classList.remove('aiming'); hud({ stop: () => menu(), stopText: L.back, right: tally });
-    count(who); if (who !== 'same') { mem.won[id] = who; remember(); showHud(); }
-    if (line) { await say(line); if (gone(my)) return; }
-    const all = Object.keys(L.games).every(k => mem.won[k] === 'you'), verdict = all && !mem.crowned ? L.verdict : who === 'you' ? bag('youWin', L.youWin) : who === 'him' ? bag('heWins', L.heWins) : L.nobodyWins;
-    if (all) { mem.crowned = true; remember(); }
+    if (who !== 'same') { mem.tally[who]++; mem.won[id] = who; remember(); showHud(); } if (who !== 'him') level[id]++;
+    const closed = ++shut.n >= shut.at, all = Object.keys(L.games).every(k => mem.won[k] === 'you'), first = all && !mem.crowned; if (all) { mem.crowned = true; remember(); }
+    if (!closed && !await clear(my, false)) return;
+    if (closed || !extra) { await say(line, { hold: 1.4 }); if (gone(my)) return; }
+    if (closed) return closing(my, who);
+    let sold = false; if (!extra && !first) { if (U.pitch.due()) { sold = true; await U.pitch.money(); } else if (shut.n % 2 === 0) { sold = true; await U.pitch.go(); } if (gone(my)) return; }
     const picks = extra ? [extra, L.again, L.another] : [L.again, L.another, L.shop[0]];
-    const a = await say(verdict, { picks, hold: 1e6 }); if (gone(my)) return;
+    const a = await say(extra ? line : first ? L.verdict : sold ? bag('so', L.so) : who === 'you' ? bag('youWin', L.youWin) : who === 'him' ? bag('heWins', L.heWins) : L.nobodyWins, { picks, hold: 1e6 }); if (gone(my)) return;
     const what = picks[a];
     if (extra && what === extra) { U.pitch.opened(extra.s, 'story'); await wait(3); return gone(my) ? 0 : menu(); }
     if (what === L.again) return GAMES[id](true);
     const parting = what === L.shop[0] ? await U.shop.visit() : ''; if (!gone(my)) menu(false, parting);
   }
-
-  /* ------------------------------------------------------------------ closing time. he picks how long you can play for, and he doesn't tell you.
-     ?shut=10 makes it ten seconds */
-
-  const shut = { t: 0, at: 0 }, ASKED = parseFloat(U.Q.get('shut'));
-  const opening = () => { shut.t = 0; shut.at = ASKED > 0 ? ASKED : rand(75, 300); };
-  const tired = () => shut.t > shut.at;
-  const minutes = () => { const n = Math.round(shut.t / 60); return n < 2 ? 'a whole minute' : `${ASKS.NUMBERS[n]} minutes`; };
-  /* he eats the paper, if there's any paper. then you go to the shop, and he has something for you to read */
-  async function closing(my, id, who) {
-    sky.classList.remove('aiming'); hud({ stop: () => menu(), stopText: L.back, right: tally }); voice.hush();
-    count(who); if (who !== 'same') { mem.won[id] = who; remember(); showHud(); }
+  /* closing time. he eats the paper, if there is any. then you go to the shop, and he has something for you to read */
+  async function closing(my, who) {
     await until(() => !tongue.on); if (gone(my)) return;
     await U.eatPage(); if (gone(my)) return;
     await place.dive(false); if (gone(my)) return;
     const C = L.closing, own = who === 'same' ? [] : C[who], line = own.length && Math.random() < .5 ? bag('shut' + who, own) : bag('shut', C.any);
-    await say(fill(line, { n: minutes() }), { hold: 1.7 }); if (gone(my)) return;
+    await say(fill(line, { n: minutes() }), { hold: 1.7 }); if (gone(my)) return; opening();
     const parting = await U.shop.visit('you', true); if (!gone(my)) menu(false, parting);
   }
 
-  /* ------------------------------------------------------------------ the names of the games, standing on the water */
+  /* ------------------------------------------------------------------ the names of the games, standing on the water, some of them closer than others */
 
   let idle = 0, standing = [];
   function names() {
-    const box = U.openPage('menu'), h2 = make('h2', 'unprinted', L.title), ul = make('ul', 'names');
-    standing = Object.entries(L.games).map(([id, g]) => {
-      const li = make('li'), b = make('button', '', g.name); b.type = 'button'; b.onclick = () => { snd.good(); GAMES[id](); }; b.inert = true; li.style.visibility = 'hidden'; li.append(b); ul.append(li);
-      return { id, li, b, on: 0, side: 0, name: g.name };
+    const box = U.openPage('menu'), h2 = make('h2', '', L.title), ul = make('ul', 'names');
+    standing = Object.entries(L.games).map(([id, name]) => {
+      const li = make('li'), b = make('button', '', name), glass = make('canvas', 'glass'); b.type = 'button'; b.onclick = () => { snd.good(); GAMES[id](); }; b.inert = true; b.style.transform = 'translateY(105%)'; glass.setAttribute('aria-hidden', 'true'); li.append(b); ul.append(li); box.append(glass);
+      return { id, li, b, glass, name, side: 0, on: false, up: 0 };
     });
     box.append(h2, ul); lay();
     return {
-      ul, title() { h2.classList.replace('unprinted', 'printed'); },
-      up(side) { standing.filter(n => !n.on && n.side === side).forEach((n, i) => { n.on = U.clock + i * .14 + .001; wait(i * .14).then(() => { if (!n.li.isConnected) return; n.li.style.visibility = ''; n.li.classList.add('up'); n.b.inert = false; snd.tone(300, 520, .12, .03, 'sine'); wait(.5).then(() => { n.li.classList.replace('up', 'settled'); }); }); }); },
+      ul, title() { h2.classList.add('printed'); },
+      up(side) {
+        standing.filter(n => !n.on && n.side === side).forEach((n, i) => { n.on = true; wait(i * .14).then(() => { if (!n.li.isConnected) return; snd.tone(300, 520, .12, .03, 'sine');
+          tween(CALM ? .01 : .5, k => { n.up = k; n.b.style.transform = k < 1 ? `translateY(${105 * (1 - k)}%)` : ''; }, ease.out).then(() => { n.b.inert = false; n.li.classList.add('dry'); }); }); });
+      },
     };
   }
-  /* far away and small, or close and big: [across, down, size]. down is how far it is from the bank to his pad */
+  /* far away and small, or close and big: [across, down, size]. down is how far it is from the bank to his pad. if it's right above him it stops short of his flower */
   function lay() {
-    const { W, C, P } = U, hz = place.horizon(), deep = seat() - hz, m = place.moon(), h2 = $('h2', page), low = W >= 620;
-    const f = low ? clamp(W * .031, 23, 60) : clamp(W * .06, 17, 32) - (W < 350 ? 2 : 0), edge = low ? 40 : 16, at = low ? { quiz: [.31, .3, .8], words: [.69, .3, .8], fractions: [.17, .68, 1.12], cross: [.83, .68, 1.12] } : { quiz: [.37, .27, .92], fractions: [.6, .5, 1.02], words: [.18, .82, .98], cross: [.83, .82, .98] };
+    const { W, H, P } = U, hz = place.horizon(), deep = seat() - hz, h2 = $('h2', page), low = W >= 620 || W > H, k = place.sharp();
+    const f = low ? clamp(W * .031, W < 700 ? 18 : 23, 60) : clamp(W * .06, 17, 32) - (W < 350 ? 2 : 0), edge = low ? 40 : W < 380 ? 12 : 16, [a, b] = H < 480 ? [.27, .74] : [.3, .68], at = low ? { quiz: [.31, a, .8], words: [.69, a, .8], fractions: [.17, b, 1.12], cross: [.83, b, 1.12] } : { quiz: [.37, .25, .88], fractions: [.6, .5, .97], words: [.18, .82, .95], cross: [.83, .82, .95] };
     standing.forEach(n => {
-      const [x, y, s] = at[n.id], row = Math.round(hz + deep * y), px = Math.round(f * s); n.side = x < .5 ? -1 : 1; if (!low && n.id === 'fractions') n.side = 1;
-      n.y = row; n.px = px; n.b.style.fontSize = px + 'px'; mirror(n); const wide = n.w / 2 + edge / P; n.x = Math.round(clamp(C * x, wide, C - wide)); Object.assign(n.li.style, { left: X(n.x) + 'px', top: Y(row) - n.li.offsetHeight + 'px' });
+      const [x, y, s] = at[n.id], px = Math.round(f * s); n.side = x < .5 || (!low && n.id === 'quiz') ? -1 : 1; n.b.style.fontSize = px + 'px';
+      const w = n.li.offsetWidth, half = w / 2 + edge - 14, mid = clamp(W * x, half, W - half), over = Math.abs(mid - W / 2) < w / 2 + 8 * P, line = Y(Math.round(Math.min(hz + deep * y, over ? seat() - 37 - (px + 4) / P : 1e4))); Object.assign(n.li.style, { left: mid + 'px', top: line - n.li.offsetHeight + 'px' });
+      /* the same name again, as a picture, for the water */
+      const p = n.print = make('canvas'), c = p.getContext('2d'), st = getComputedStyle(n.b), tall = n.tall = Math.ceil(px * 1.12); p.width = Math.ceil(w * k); p.height = Math.ceil(tall * k); c.scale(k, k); c.font = `400 ${px}px ${st.fontFamily}`; c.fillStyle = PAL.T; c.textAlign = 'center'; c.fillText(n.name, w / 2, px * .88);
+      n.glass.width = Math.ceil((w + 16) * k); n.glass.height = Math.ceil(tall * .9 * k); Object.assign(n.glass.style, { left: mid - w / 2 - 8 + 'px', top: line + 3 + 'px', width: w + 16 + 'px', height: tall * .9 + 'px' });
+      const row = (line - U.OY) / P; n.box = [(mid - w / 2 - U.OX) / P, row - (px + 8) / P, (mid + w / 2 - U.OX) / P, row + (tall * .9 + 6) / P];
     });
-    const top = 62, room = Math.max(30, Y(m.y - m.r) - top - 8), lines = low ? 1 : 2, size = Math.min(low ? W * .06 : W * .118, room * .86 / lines); h2.style.fontSize = size + 'px'; h2.style.top = top + (room - h2.offsetHeight) / 2 + 'px';
-    place.names = standing.flatMap(n => [[n.x - n.w / 2 - 3, n.y - n.px / P - 5, n.x + n.w / 2 + 3, n.y + n.h * .85 + 1]]);
+    const top = U.bar.offsetHeight, room = Y(hz) - 9 * P - top, size = Math.min(low ? W * .052 : W * .115, room * (H < 480 ? .66 : .5)); h2.style.fontSize = size + 'px'; h2.style.top = top + (room - h2.offsetHeight) * .46 + 'px';
+    place.names = standing.map(n => n.box);
   }
-  /* a name again, in big pixels, for the water to break up */
-  function mirror(n) {
-    const { P } = U, big = make('canvas'), g = big.getContext('2d'), font = `400 ${n.px}px ${getComputedStyle(n.b).fontFamily}`; g.font = font;
-    n.w = Math.ceil(g.measureText(n.name).width / P) + 2; n.h = Math.ceil(n.px * 1.1 / P); big.width = n.w * P; big.height = n.h * P; g.font = font; g.fillStyle = '#000'; g.textAlign = 'center'; g.fillText(n.name, big.width / 2, n.px * .88);
-    const d = g.getImageData(0, 0, big.width, big.height).data; n.rows = [];
-    for (let y = 0; y < n.h; y++) { const run = []; for (let x = 0; x < n.w; x++) { let a = 0; for (let j = 0; j < P; j++) for (let i = 0; i < P; i++) a += d[((y * P + j) * big.width + x * P + i) * 4 + 3]; if (a / (P * P) > 84) { const l = run[run.length - 1]; if (l && l[0] + l[1] === x) l[1]++; else run.push([x, 1]); } } n.rows.push(run); }
+  /* what the water does with them: it's them again, upside down and paler. it's drawn a row at a time. each row is pushed a little to one side, and the deeper it goes, the more the water breaks it up.
+     it moves slowly, and nothing in it switches on and off */
+  function reflect() {
+    const k = place.sharp(), step = Math.max(1, Math.round(k)), t = CALM ? 0 : U.clock;
+    standing.forEach((n, i) => {
+      const { print: p, glass: g } = n, c = g.getContext('2d'), h = g.height; c.clearRect(0, 0, g.width, h); if (!n.up) return;
+      for (let y = 0; y < h; y += step) {
+        const from = Math.round(p.height * n.up) - y - step, d = y / k; if (from < 0) break;
+        const u = y / h, gap = .5 - .5 * Math.cos((d / 5.2 - t * .22 + i * .3) * 6.283);
+        c.globalAlpha = .8 * (1 - u) ** .8 * (1 - gap * (.35 + .6 * u)); c.drawImage(p, 0, from, p.width, step, 8 * k + Math.sin(d * .42 - t * 1.1 + i * 2) * (.5 + d * .055) * k, y, p.width, step);
+      }
+    });
   }
   function hudMenu() { hud({ bare: true, stop: () => U.goHome().then(there => { if (there) say(L.stopped); }), stopText: L.leave, more: [[L.shop, async () => { const now = U.run, parting = await U.shop.visit(); if (!gone(now)) menu(false, parting); }]] }); }
   async function menu(first, parting) {
@@ -96,31 +106,24 @@ U.games = (() => {
     say(parting || (first ? L.welcome : next('another', L.pickAnother)));
   }
   U.modes.menu = {
-    tick(dt) { if (voice.open || U.pitch.busy || page.hidden || pond.moving) { idle = Math.min(idle, 2); return; } if ((idle += dt) > 8) { idle = 0; U.pitch.due() ? U.pitch.money() : U.pitch.go(); } },
+    tick(dt) { if (page.hidden) return; reflect(); if (voice.open || U.pitch.busy || pond.moving) { idle = Math.min(idle, 2); return; } if ((idle += dt) > 8) { idle = 0; U.pitch.due() ? U.pitch.money() : U.pitch.go(); } },
     fonts: true, size() { if (!page.hidden) lay(); },
-    /* what the water does with them */
-    behind(c) {
-      if (page.hidden) return; const s = place.now, t = CALM ? 0 : U.clock;
-      standing.forEach((n, i) => {
-        if (!n.on || !n.rows) return; const up = clamp((U.clock - n.on) / .5, 0, 1), left = n.x - Math.round(n.w / 2), tall = Math.round(n.h * .86 * up);
-        for (let j = 0; j < tall; j++) {
-          const row = n.rows[n.h - 1 - Math.floor(j / .86 / up)]; if (!row || place.hash(j * 7 + i * 31 + Math.floor(t * 1.7 + j * .7)) < j / tall * .34) continue;
-          const dx = Math.round(Math.sin(j * .8 + t * 1.8 + i * 2) * (.3 + j * .1)); c.fillStyle = j < tall * .5 ? PAL.T : PAL.L; row.forEach(([x, w]) => c.fillRect(left + x + dx, n.y + 1 + j, w, 1));
-        }
-      });
-    },
   };
 
   /* ------------------------------------------------------------------ the pond comes up through the paper. how: 0 is dry, 1 is over the top of it */
 
   let wet = 0; const soak = px => { wet = px; page.style.setProperty('--soak', px + 'px'); };
-  const under = (el, line) => { const r = el.getBoundingClientRect(), is = wet > 0 && r.top + r.height / 2 > line; el.classList.toggle('under', is); return is; };
+  const under = (el, line) => { const r = el.getBoundingClientRect(), is = wet > 0 && r.top + r.height / 2 > line - 14; el.classList.toggle('under', is); return is; };
+  /* how much of the bottom of a wide sheet is too wet to write on */
+  const foot = () => U.H < 400 ? 28 : Math.max(50, 8 * U.P + 12);
+  /* how far down the sheet the writing starts */
+  const margin = () => { const s = getComputedStyle($('.in', page)); return parseFloat(s.paddingTop) + parseFloat(s.marginTop); };
 
   /* ------------------------------------------------------------------ 1. vulgar fractions. the bugs he owes money are carrying his things away */
 
   const F = L.fractions;
-  /* speed: cells a second. grab: how long it sits there before it lifts the thing. wild: how much it swerves */
-  const wave = i => ({ i, n: 6 + 4 * i, left: 6 + 4 * i, next: i ? .5 : 1.8, gap: Math.max(.45, 2.4 * .74 ** i), speed: Math.min(19, 12 + 1.7 * i), grab: Math.max(1.1, 2.8 * .87 ** i), wild: Math.min(2.4, 1 + .3 * Math.max(0, i - 1)), twos: i > 2, aunty: i > 2 ? .5 : 0, kinds: ['ant', 'fly', 'moth', 'beetle'].slice(0, clamp(i + 2, 2, 4)) });
+  /* i: how hard it is. speed: cells a second. grab: how long a bug sits there before it lifts the thing. wild: how much it swerves */
+  const wave = i => { const n = 7 + 3 * i; return { n, left: n, next: 1.6, gap: Math.max(.45, 2 * .78 ** i), speed: Math.min(19, 12 + 1.7 * i), grab: Math.max(1.1, 2.8 * .87 ** i), wild: Math.min(2.4, 1 + .3 * Math.max(0, i - 1)), twos: i > 1, aunty: i ? .5 : 0, kinds: ['ant', 'fly', 'moth', 'beetle'].slice(0, clamp(i + 2, 2, 4)) }; };
   const G = { bugs: [], things: [], wave: null, aunty: null };
   const FLOOR = ['chair', 'tv', 'fan', 'gen'], WALL = ['photo', 'clock', 'calendar', 'certificate'];
   const kept = () => G.things.filter(t => t.state !== 'gone').length;
@@ -140,35 +143,16 @@ U.games = (() => {
   const still = () => !tongue.on && G.things.every(t => t.state === 'home' || t.state === 'gone');
 
   async function fractions(again) {
-    const my = enter('fractions'); Object.assign(G, { bugs: [], things: [], wave: null, aunty: null, hits: 0, misses: 0, streak: 0, missed: 0, idle: 0, spam: 0, seen: false });
+    const my = enter('fractions'), i = level.fractions, was = again && G.things.find(t => t.state === 'gone'); Object.assign(G, { bugs: [], things: [], wave: null, aunty: null, hits: 0, misses: 0, streak: 0, missed: 0, idle: 0, spam: 0, seen: false });
     if (!await clear(my, false)) return;
     G.things = FLOOR.concat(WALL).map(id => ({ id, g: sprite('own-' + id, HOUSE[id]), w: HOUSE[id][0].length, h: HOUSE[id].length, state: 'away', dx: 0, dy: 0 }));
-    layRoom(); room(); sky.classList.add('aiming'); opening();
+    layRoom(); room(); sky.classList.add('aiming');
     for (const t of G.things) { t.state = 'drop'; t.dy = -34; await wait(CALM ? 0 : .09); if (gone(my)) return; }
-    if (!again && !mem.won.fractions) { const a = await say(F.intro[0], { hold: 1.4 }); if (gone(my)) return; if (a !== 'cut') say(fill(F.intro[1]), { hold: 3.4 }); } else say(F.introAgain, { hold: 2 });
-    for (let i = 0; ; i++) {
-      G.wave = wave(i); G.idle = 0;
-      if (i) say(i <= F.more.length ? F.more[i - 1] : bag('more', F.more), { hold: 1.4 });
-      await until(() => gone(my) || !kept() || tired() || (G.wave && !G.wave.left && !G.bugs.length && !G.aunty && still())); if (gone(my)) return;
-      G.wave = null; sky.classList.remove('aiming');
-      if (!kept()) break;
-      if (tired()) {                                                        // they go home as well. they were only doing their job
-        G.bugs.forEach(b => { if (b.state === 'out') b.t.state = 'drop'; Object.assign(b, { state: 'flee', sx: b.x, sy: b.y, ex: b.x < U.C / 2 ? -20 : U.C + 20, ey: b.y - 40, p: 0, dur: .9 }); });
-        await until(() => gone(my) || (!G.bugs.length && still())); if (gone(my)) return;
-        return closing(my, 'fractions', kept() >= 5 ? 'you' : 'him');
-      }
-      /* a break. he always wants something */
-      await wait(.6); if (gone(my)) return;
-      const lost = G.things.filter(t => t.state === 'gone');
-      if (lost.length && i) { const t = lost[Math.floor(Math.random() * lost.length)]; Object.assign(t, { state: 'drop', dx: 0, dy: -60, wanted: false }); showHud(); await say(fill(F.cousin, { thing: F.things[t.id] })); } else await say(next('round', F.round));
-      if (gone(my)) return;
-      if (i % 3 === 1) {
-        await say(F.toShop, { hold: .9 }); if (gone(my)) return;
-        const parting = await U.shop.visit('frog'); if (gone(my)) return; if (parting) await say(parting);
-      } else await (U.pitch.due() ? U.pitch.money() : U.pitch.go());
-      if (gone(my)) return; room(); sky.classList.add('aiming');
-    }
-    G.bugs = []; await until(() => !tongue.on); await wait(.7); if (gone(my)) return;
+    if (!again && !mem.won.fractions) { const a = await say(F.intro[0], { hold: 1.4 }); if (gone(my)) return; if (a !== 'cut') say(fill(F.intro[1]), { hold: 3.4 }); }
+    else say(was ? fill(F.cousin, { thing: F.things[was.id] }) : again && i ? F.more[Math.min(i, F.more.length) - 1] : F.introAgain, { hold: 1.6 });
+    G.wave = wave(i); G.idle = 0;
+    await until(() => gone(my) || !kept() || (!G.wave.left && !G.bugs.length && !G.aunty && still())); if (gone(my)) return;
+    G.wave = null; G.bugs = []; await until(() => !tongue.on); await wait(.6); if (gone(my)) return;
     const k = kept(), n = G.things.length, how = k === n ? 'all' : k >= 6 ? 'most' : k >= 4 ? 'some' : k ? 'few' : 'none';
     finish(my, 'fractions', k >= 5 ? 'you' : 'him', fill(F.end[how], { kept: k, all: n }));
   }
@@ -189,16 +173,14 @@ U.games = (() => {
     tick(dt) {
       const w = G.wave;
       G.things.forEach(t => { if (t.state === 'drop') { const d = hyp(t.dx, t.dy), s = 90 * dt; if (d <= s) { t.dx = t.dy = 0; t.state = 'home'; if (w) snd.back(); } else { t.dx -= t.dx / d * s; t.dy -= t.dy / d * s; } } });
-      for (let i = G.bugs.length - 1; i >= 0; i--) { const b = G.bugs[i]; if (b.state !== 'flee') continue; b.p += dt / b.dur; b.x = lerp(b.sx, b.ex, b.p); b.y = lerp(b.sy, b.ey, b.p); b.dir = b.ex < b.sx ? -1 : 1; if (b.p >= 1) G.bugs.splice(i, 1); }
       if (!w) return;
-      shut.t += dt;
       if (w.left > 0 && (w.next -= dt) <= 0) { if (spawn(w)) { w.left--; if (w.twos && w.left && Math.random() < .35 && spawn(w)) w.left--; } w.next = w.gap * rand(.7, 1.3); }
       /* aunty is only visiting */
       const a = G.aunty;
       if (!a && w.left < w.n * w.aunty) { w.aunty = 0; const from = Math.random() < .5 ? -1 : 1; G.aunty = { kind: 'aunty', friend: true, dir: -from, x: from < 0 ? -10 : U.C + 10, y0: rand(.3, .55) * seat(), t: 0, y: 0 }; if (!G.seen) { G.seen = true; say(F.aunty, { hold: 1.6 }); } }
       if (a) { a.t += dt; a.x += a.dir * 24 * clamp(U.C / 300, .6, 1.1) * dt; a.y = a.y0 + Math.sin(a.t * 2.1) * 13; if (a.x < -14 || a.x > U.C + 14) G.aunty = null; }
       for (let i = G.bugs.length - 1; i >= 0; i--) {
-        const b = G.bugs[i], t = b.t, at = homeOf(t); if (b.state === 'flee') continue;
+        const b = G.bugs[i], t = b.t, at = homeOf(t);
         if (b.state === 'sit') {
           b.x = at.x + (CALM ? 0 : Math.round(Math.sin(U.clock * 13)) * .8); b.y = at.y - t.h / 2 - 3; t.dx = CALM ? 0 : Math.round(Math.sin(U.clock * 16)) * .6;
           if ((b.p += dt) >= b.grab) { Object.assign(b, { state: 'out', sx: b.x, sy: b.y, ex: clamp(b.x + rand(-.4, .4) * U.C, -16, U.C + 16), ey: -24, p: 0 }); b.dur = hyp(b.ex - b.x, b.ey - b.y) / (w.speed * .9); b.dir = b.ex < b.x ? -1 : 1; t.state = 'up'; }
@@ -281,9 +263,9 @@ U.games = (() => {
     return null;
   }
 
-  /* ------------------------------------------------------------------ 2. general knowledge. he always says it's a bug. from the fourth question on, the pond comes up while you're thinking */
+  /* ------------------------------------------------------------------ 2. general knowledge. five questions. he always says it's a bug. from the fourth one on, the pond comes up while you're thinking */
 
-  const K = L.quiz, N = { on: false };
+  const K = L.quiz, N = { on: false }, FIVE = 5; let asking = null;          // asking: the questions for one place, and how far down them you are, so no round repeats another
   const plain = s => s.replace(/ *!$/, '');                               // so he doesn't say "up NEPA !."
   /* a list of places, for when the clock is wrong about you */
   function whichPlace(my) {
@@ -295,7 +277,7 @@ U.games = (() => {
     });
   }
   async function quiz(again, lost) {
-    const my = enter('quiz'), score = { you: 0, him: 0 }; N.on = false; hud({ stop: () => menu(), stopText: L.stop, right: () => ['you / gunn', stack(score.you, score.him)] });
+    const my = enter('quiz'), hard = level.quiz, score = { you: 0, him: 0 }; N.on = false; hud({ stop: () => menu(), stopText: L.stop, right: () => ['you / gunn', stack(score.you, score.him)] });
     if (!await clear(my, U.H < 700)) return;                                // if there isn't much room, he gets out of the way of the questions too
     let where = U.pretend.place || mem.place;
     if (!QUESTIONS[where] && !ASKS.isCode(where)) {
@@ -303,23 +285,22 @@ U.games = (() => {
       if (a === 0) where = g; else { say(g || lost ? K.whereElse : K.whereUnknown, { hold: 1e6 }); where = await whichPlace(my); if (gone(my)) return; }
       mem.place = where; remember();
     }
-    await say(where === 'animals' ? K.noIdea : fill(QUESTIONS[where] ? K.intro : K.introAway, { place: ASKS.called(where) }), { hold: 1.4 }); if (gone(my)) return;
-    const ask = ASKS.starting(where), who = () => score.you > score.him ? 'you' : score.you < score.him ? 'him' : 'same'; opening();
-    for (let i = 0; ; i++) {
-      if (tired() && i) return closing(my, 'quiz', who());
-      if (i === 6) { await say(K.harder, { hold: .8 }); if (gone(my)) return; }
-      const q = ask(i), opts = shuffle([{ t: q.bug, bug: true, right: !q.right }].concat(q.right ? { t: q.right, right: true } : [], q.wrong.map(t => ({ t }))));
-      const box = make('div', 'in'), head = make('p', 'n', fill(K.question, { n: i + 1 })), ul = make('ul', 'opts');
-      if (where !== 'animals' && i < 6) { const b = make('button', 'lnk', fill(K.notThere, { place: ASKS.called(where) })); b.onclick = () => { mem.place = ''; U.pretend.place = ''; remember(); quiz(false, true); }; head.append(b); }
+    if (!asking || asking.where !== where) asking = { where, ask: ASKS.starting(where), n: 0 };
+    await say(again ? next('qmore', K.more) : where === 'animals' ? K.noIdea : fill(QUESTIONS[where] ? K.intro : K.introAway, { place: ASKS.called(where) }), { hold: 1.2 }); if (gone(my)) return;
+    for (let i = 0; i < FIVE; i++) {
+      const q = asking.ask(asking.n++), opts = shuffle([{ t: q.bug, bug: true, right: !q.right }].concat(q.right ? { t: q.right, right: true } : [], q.wrong.map(t => ({ t }))));
+      const box = make('div', 'in'), head = make('p', 'n', K.question), ul = make('ul', 'opts');
+      head.insertAdjacentHTML('beforeend', stack(i + 1, FIVE));
+      if (where !== 'animals' && !i) { const b = make('button', 'lnk', fill(K.notThere, { place: ASKS.called(where) })); b.onclick = () => { mem.place = ''; U.pretend.place = ''; remember(); quiz(false, true); }; head.append(b); }
       const h2 = make('h2', '', q.word ? '' : q.q); if (q.word) { const at = q.q.indexOf(q.word), w = make('span', '', q.word); w.lang = q.lang; h2.append(q.q.slice(0, at), w, q.q.slice(at + q.word.length)); }
       box.append(head, h2, ul); U.openPage('sheet quiz').append(box);
       let locked = false;
-      const lock = () => { if (locked || gone(my)) return; locked = true; const o = opts.find(o => o.bug); o.li.append(make('b', 'gunn-said', 'gunn')); if (!(i === 3 && voice.open)) remark(() => fill(bag('locks', K.locks), { bug: plain(q.bug) }), 3); };
+      const lock = () => { if (locked || gone(my)) return; locked = true; const o = opts.find(o => o.bug); o.li.append(make('b', 'gunn-said', 'gunn')); if (!(!hard && i === 3 && voice.open)) remark(() => fill(bag('locks', K.locks), { bug: plain(q.bug) }), 3); };
       const mine = await new Promise(res => {
         const choose = o => { if (!N.on) return; N.on = false; opts.forEach(x => { $('button', x.li).disabled = true; }); if (o) { o.li.classList.add('mine'); o.li.append(make('i', '', 'you')); } res(o); };
         opts.forEach(o => { o.li = make('li'); const b = make('button', 'lnk', o.t); b.onclick = () => choose(o); o.li.append(b); ul.append(o.li); });
-        Object.assign(N, { on: true, opts, ul, t: 0, secs: i < 3 ? 0 : Math.max(9, 25 * .92 ** (i - 3)), late: () => choose(null) }); toKeys(ul);
-        if (i === 3) say(K.water, { hold: 1.8 });
+        Object.assign(N, { on: true, opts, ul, t: 0, secs: hard ? Math.max(9, 21 * .82 ** (hard - 1) - i * .8) : i < 3 ? 0 : 25, late: () => choose(null) }); toKeys(ul);
+        if (!hard && i === 3) say(K.water, { hold: 1.8 });
         wait(rand(1.8, 2.8)).then(() => { if (box.isConnected) lock(); });
       }); if (gone(my)) return;
       if (wet) { const from = wet; tween(.5, k => { if (!gone(my)) soak(from * (1 - k)); }).then(() => opts.forEach(o => o.li.classList.remove('under'))); }
@@ -330,22 +311,20 @@ U.games = (() => {
       if (mine && mine.right) { score.you++; snd.good(); const r = mine.li.getBoundingClientRect(); pay(aWorth(), cellX(r.left + Math.min(r.width, 420)), cellY(r.top + r.height / 2) + 6); } else snd.no();
       showHud();
       const zero = mine && mine.right && !score.him && score.you === 1;    // the score is a fraction too
-      await say(fill(!mine ? bag('drowned', K.drowned) : zero ? K.overZero : bag(`k${mine.right}${his}`, mine.right ? his ? K.bothRight : K.youRight : his ? K.heRight : K.bothWrong), d), { hold: 1.7 }); if (gone(my)) return;
-      if (score.him - score.you >= 3) break;
-      if (i % 4 === 2) { if (i > 2 && U.pitch.due()) await U.pitch.money(); else await say(U.pitch.ad(), { hold: 1.8 }); if (gone(my)) return; }
+      await say(fill(!mine ? bag('drowned', K.drowned) : zero ? K.overZero : bag(`k${mine.right}${his}`, mine.right ? his ? K.bothRight : K.youRight : his ? K.heRight : K.bothWrong), d), { hold: 1.1 }); if (gone(my)) return;
     }
-    await U.closePage(); if (!gone(my)) finish(my, 'quiz', 'him', fill(K.end.him, score));
+    const who = score.you > score.him ? 'you' : score.you < score.him ? 'him' : 'same'; finish(my, 'quiz', who, fill(K.end[who], score));
   }
   U.modes.quiz = {
     tick(dt) {
-      if (page.hidden) return; shut.t += dt; if (!N.on || !N.secs) return;
+      if (page.hidden || !N.on || !N.secs) return;
       N.t += dt; const h = page.clientHeight, box = page.getBoundingClientRect(), top = N.ul.getBoundingClientRect().top - box.top + 30, k = Math.min(1, N.t / N.secs); soak(Math.max(0, h - top) * k);
       N.opts.forEach(o => { if (under(o.li, box.top + h - wet)) $('button', o.li).disabled = true; });
       if (k >= 1) N.late();
     },
   };
 
-  /* ------------------------------------------------------------------ 3. word search. your words are on the list. his are bugs, and he eats them. when he has finished his own he starts on yours */
+  /* ------------------------------------------------------------------ 3. word search. five words for you. his are bugs, and he eats them. when he has finished his own he starts on yours, so it's never a long one */
 
   const WS = L.words, S = {};
   const DIRS = [[1, 0], [0, 1], [1, 1], [1, -1], [-1, 0], [0, -1], [-1, -1], [-1, 1]];
@@ -366,28 +345,21 @@ U.games = (() => {
       if (ok) return { cells: cells.map(c => c || 'BCDEFGHKLMNPRSTVWY'[Math.floor(Math.random() * 18)]), out };
     }
   }
-  async function words() {
-    const my = enter('words'), all = { you: 0, him: 0 }; opening();
-    for (let level = 0; ; level++) {
-      if (!await clear(my, true)) return;
-      const how = await paper(my, level); if (gone(my)) return;
-      const you = S.found.filter(o => o.done === 'you').length, him = S.found.filter(o => o.done === 'him').length, { set } = S; all.you += you; all.him += him;
-      if (how === 'tired') return closing(my, 'words', all.you > all.him ? 'you' : all.you < all.him ? 'him' : 'same');
-      await wait(.9); if (gone(my)) return; await until(() => !tongue.on); if (!await clear(my, false)) return;
-      const s = set.title && (U.pitch.READS.find(r => r.t === set.title) || { t: set.title, w: 1500, u: set.u }), link = s && { t: set.u === ANTS_BOOK ? L.pitchOpen.book : L.pitchOpen.story, href: set.u, s };
-      if (him > you) return finish(my, 'words', 'him', fill(WS.lost, { you, him }), link);
-      if (link) { const a = await say(fill(WS.end, { n: set.words.length, title: `"${set.title}"` }), { picks: [link, L.pitchNo], hold: 14 }); if (gone(my)) return; if (a === 0) { U.pitch.opened(s, set.u === ANTS_BOOK ? 'book' : 'story'); await wait(3); } } else { await say(bag('wend', WS.endPlain)); if (!gone(my) && U.pitch.due()) await U.pitch.money(); }
-      if (gone(my)) return;
-    }
+  async function words(again) {
+    const my = enter('words'), hard = level.words; if (!await clear(my, true)) return;
+    await paper(my, hard, again); if (gone(my)) return; await wait(.7); await until(() => !tongue.on); if (gone(my)) return;
+    const you = S.found.filter(o => o.done === 'you').length, him = S.found.concat(S.his).filter(o => o.done === 'him').length, { set } = S, who = you > him ? 'you' : you < him ? 'him' : 'same';
+    const s = set.title && (U.pitch.READS.find(r => r.t === set.title) || { t: set.title, w: 1500, u: set.u }), link = s && { t: set.u === ANTS_BOOK ? L.pitchOpen.book : L.pitchOpen.story, href: set.u, s };
+    finish(my, 'words', who, who === 'him' ? fill(WS.lost, { you, him }) : link ? fill(WS.end, { n: ASKS.NUMBERS[you], title: `"${set.title}"` }) : bag('wend', WS.endPlain), link);
   }
-  /* one sheet of it. kept when every word is found or eaten, or when he's tired */
-  function paper(my, level) {
-    const set = bag('sets', level < 2 ? WORD_SETS : WORD_SETS.concat(MORE_SETS)), n = Math.min(13, 11 + Math.floor((level + 1) / 2)), bugs = shuffle(BUG_WORDS.slice(0, 6 + level * 2)).slice(0, set.words.length > 6 ? 5 : 6), g = makeGrid(set.words, bugs, n, [.25, .5, .8, 1][Math.min(3, level)]) || makeGrid(set.words.slice(0, 6), bugs.slice(0, 4), n, .5);
-    Object.assign(S, { my, set, n, g, level, from: -1, to: -1, down: false, tapped: false, keys: false, cur: 0, eat: level ? 9 : 13, quiet: 0, ad: 21, over: false, hungry: false, found: g.out.filter(o => !o.bug), his: g.out.filter(o => o.bug) });
+  /* one sheet of it. kept when every word is found or eaten */
+  function paper(my, hard, again) {
+    const set = bag(hard ? 'sets2' : 'sets', hard ? WORD_SETS.concat(MORE_SETS) : WORD_SETS), n = U.H < 400 ? 9 : [9, 9, 10, 10][hard] || 11, mine = shuffle(set.words.filter(w => w.length <= n)).slice(0, 5), bugs = shuffle(BUG_WORDS.slice(0, 6 + hard * 2)).slice(0, hard > 1 ? 5 : 4), back = [.2, .5, .8][hard] || 1, g = makeGrid(mine, bugs, n, back) || makeGrid(mine, bugs, n + 1, back) || makeGrid(mine.slice(0, 4), bugs.slice(0, 3), n + 1, .5);
+    Object.assign(S, { my, set, n: Math.sqrt(g.cells.length), g, hard, from: -1, to: -1, down: false, tapped: false, keys: false, cur: 0, eat: hard ? 8 : 11, quiet: 0, ad: 21, over: false, hungry: false, found: g.out.filter(o => !o.bug), his: g.out.filter(o => o.bug) });
     const box = make('div', 'in'), left = make('div', 'left-side'), grid = make('div', 'grid'), side = make('div', 'side'), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    grid.tabIndex = 0; grid.setAttribute('role', 'application'); grid.setAttribute('aria-label', 'word search. move with the arrow keys, press space on the first letter and again on the last one'); svg.setAttribute('viewBox', `0 0 ${n} ${n}`); svg.setAttribute('aria-hidden', 'true'); page.style.setProperty('--n', n);
+    grid.tabIndex = 0; grid.setAttribute('role', 'application'); grid.setAttribute('aria-label', 'word search. move with the arrow keys, press space on the first letter and again on the last one'); svg.setAttribute('viewBox', `0 0 ${S.n} ${S.n}`); svg.setAttribute('aria-hidden', 'true'); page.style.setProperty('--n', S.n);
     grid.append(svg); S.cells = g.cells.map(c => { const s = make('span', '', c); grid.append(s); return s; }); S.grid = grid; S.svg = svg;
-    const gaps = level > 2, list = (who, all) => { const ul = make('ul', who); all.forEach(o => { o.li = make('li', '', gaps && who === 'mine' ? o.w.toLowerCase().replace(/[aeiou]/g, '_') : o.w.toLowerCase()); ul.append(o.li); }); return ul; };
+    const gaps = hard > 2, list = (who, all) => { const ul = make('ul', who); all.forEach(o => { o.li = make('li', '', gaps && who === 'mine' ? o.w.toLowerCase().replace(/[aeiou]/g, '_') : o.w.toLowerCase()); ul.append(o.li); }); return ul; };
     side.append(make('h3', '', 'you'), make('p', '', set.what), list('mine', S.found), make('h3', '', 'gunn'), list('his', S.his));
     left.append(grid); box.append(left, side); U.openPage('sheet words').append(box); fitWords(); if (U.keyboard) grid.focus({ preventScroll: true });
     grid.onfocus = () => { if (U.keyboard) S.cells[S.cur].classList.add('cur'); };
@@ -395,12 +367,12 @@ U.games = (() => {
     grid.onpointermove = e => { if (!S.down) return; const k = cellAt(e, true); if (k >= 0 && k !== S.to) { S.to = k; mark(); } };
     grid.onpointerup = () => { if (!S.down) return; S.down = false; if (S.to === S.from) { S.tapped = true; return; } check(); };
     hud({ stop: () => menu(), stopText: L.stop, right: () => ['you / gunn', stack(S.found.filter(o => o.done === 'you').length, S.his.concat(S.found).filter(o => o.done === 'him').length)] });
-    say(!level ? WS.intro : gaps && level === 3 ? WS.vowels : bag('wmore', WS.more), { hold: 2 });
+    say(!again ? WS.intro : gaps ? WS.vowels : bag('wmore', WS.more), { hold: 2 });
     return new Promise(res => { S.done = res; });
   }
   function fitWords() {
-    const { W, P } = U, wide = W >= 640, gap = parseFloat(getComputedStyle($('.in', page)).paddingTop), room = page.clientHeight - gap - (wide ? 8 * P + 12 : 15 * P + $('.side', page).offsetHeight + 8), across = wide ? W - 88 - 250 : W - 28;
-    page.style.setProperty('--cell', Math.floor(clamp(Math.min(room, across) / S.n, 19, U.P > 4 ? 60 : 48)) + 'px');
+    const { W, P } = U, wide = W >= 640, room = page.clientHeight - margin() - (wide ? foot() : 15 * P + $('.side', page).offsetHeight + 8), across = wide ? W - 88 - 250 : W - 28;
+    page.style.setProperty('--cell', Math.floor(clamp(Math.min(room, across) / S.n, U.H < 400 ? 17 : 19, U.P > 4 ? 60 : 48)) + 'px');
   }
   function cellAt(e, loose) {
     const r = S.grid.getBoundingClientRect(), c = r.width / S.n; let x = Math.floor((e.clientX - r.left) / c), y = Math.floor((e.clientY - r.top) / c);
@@ -432,8 +404,8 @@ U.games = (() => {
   }
   function eatWord() {
     if (tongue.on) return;
-    const mine = S.his.find(o => !o.done), o = mine || (S.level && shuffle(S.found).find(o => !o.done)); if (!o) return;
-    const quick = .82 ** S.level; S.eat = (rand(12, 17) + (S.level ? 0 : 5 * Math.max(0, S.his.filter(o => o.done).length - S.found.filter(o => o.done).length))) * quick;
+    const mine = S.his.find(o => !o.done), o = mine || shuffle(S.found).find(o => !o.done); if (!o) return;
+    S.eat = rand(10, 13) * .85 ** S.hard + (S.hard ? 0 : 2 * Math.max(0, S.his.filter(o => o.done).length - S.found.filter(o => o.done).length));
     if (!mine && !S.hungry) { S.hungry = true; S.eat = 5; remark(WS.hungry, 3); return; }       // he warns you, once
     o.eating = true; feel(gunn, 'hungry', 3); const my = S.my, now = S.g;
     wait(.8).then(() => {
@@ -445,7 +417,7 @@ U.games = (() => {
         back() {
           if (S.over || S.g !== now) return; const all = S.his.every(o => o.done);
           if (S.found.every(o => o.done)) { S.over = true; S.done('all'); return; }
-          remark(() => mine && all && !S.level ? WS.heFinished : fill(bag(mine ? 'ate' : 'ateYours', mine ? WS.ate : WS.ateYours), { bug: o.w.toLowerCase() }), mine && all ? 3 : 2);
+          remark(() => mine && all && !S.hard ? WS.heFinished : fill(bag(mine ? 'ate' : 'ateYours', mine ? WS.ate : WS.ateYours), { bug: o.w.toLowerCase() }), mine && all ? 3 : 2);
         },
       });
     });
@@ -454,10 +426,9 @@ U.games = (() => {
     fonts: true, size() { if (S.grid && S.grid.isConnected) fitWords(); },
     tick(dt) {
       if (page.hidden || S.over || !S.grid || !S.grid.isConnected) return;
-      shut.t += dt; if (tired() && !tongue.on && !S.down) { S.over = true; return S.done('tired'); }
       if ((S.eat -= dt) <= 0) eatWord();
       if ((S.ad -= dt) <= 0) S.ad = remark(U.pitch.ad, 1) ? 38 : 2;             // he can't help it
-      if ((S.quiet += dt) > (S.level < 2 ? 24 : 40) && S.level < 4) { S.quiet = 0; const o = bag('hintw', S.found.filter(o => !o.done)); if (o) { const s = S.cells[o.at[0]]; s.classList.add('shaking'); wait(5).then(() => s.classList.remove('shaking')); remark(fill(WS.hint, { n: o.w[0].toLowerCase() }), 3); } }
+      if ((S.quiet += dt) > (S.hard ? 24 : 15) && S.hard < 4) { S.quiet = 0; const o = bag('hintw', S.found.filter(o => !o.done)); if (o) { const s = S.cells[o.at[0]]; s.classList.add('shaking'); wait(5).then(() => s.classList.remove('shaking')); remark(fill(WS.hint, { n: o.w[0].toLowerCase() }), 3); } }
     },
     key(e) {
       const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -S.n, ArrowDown: S.n }[e.key]; if (document.activeElement !== S.grid || S.over) return;
@@ -468,7 +439,7 @@ U.games = (() => {
     poke() { gunn.squeeze = .3; feel(gunn, 'tight', .8); },
   };
 
-  /* ------------------------------------------------------------------ 4. crossword. he has started it for you. from the second one on, the pond comes up through the paper, and he helps */
+  /* ------------------------------------------------------------------ 4. crossword. five clues. he has started it for you. from the second round on, the pond comes up through the paper, and he helps */
 
   const CW = L.cross, Z = {}, asked = new Set();
   /* lays the answers across each other. tries a hundred times and keeps the fullest, squarest one */
@@ -500,25 +471,17 @@ U.games = (() => {
     return best;
   }
   const cellsOf = p => [...p.a].map((_, i) => (p.y + (p.down ? i : 0)) * Z.w + p.x + (p.down ? 0 : i));
-  async function cross() {
-    const my = enter('cross'); let n = 0; asked.clear(); opening();
-    for (let level = 0; ; level++) {
-      if (!await clear(my, true)) return;
-      const how = await puzzle(my, level); if (gone(my)) return; n += Z.mine;
-      if (how === 'tired') return closing(my, 'cross', Z.mine * 2 >= Z.put.length || level ? 'you' : 'him');
-      await wait(how === 'wet' ? .3 : 1); if (gone(my)) return;
-      if (how === 'wet') { await say(CW.drowned, { hold: 1.4 }); if (gone(my) || !await clear(my, false)) return; return finish(my, 'cross', 'him', ''); }
-      if (!await clear(my, false)) return;
-      await say(level ? bag('cend', CW.end) : CW.end[0]); if (gone(my)) return;
-      await (U.pitch.due() ? U.pitch.money() : U.pitch.go()); if (gone(my)) return;
-    }
+  async function cross(again) {
+    const my = enter('cross'); if (!await clear(my, true)) return;
+    const how = await puzzle(my, level.cross, again); if (gone(my)) return; await wait(how === 'wet' ? .3 : .9); if (gone(my)) return;
+    finish(my, 'cross', how === 'wet' ? 'him' : 'you', how === 'wet' ? CW.drowned : next('cend', CW.end));
   }
-  function puzzle(my, level) {
-    const want = Math.min(10, 7 + level), size = Math.min(13, 11 + level);
+  function puzzle(my, hard, again) {
+    const want = [5, 5, 6, 6][hard] || 7, size = hard > 2 ? 10 : 9;
     if (CLUES.filter(c => !asked.has(c.a)).length < 16) asked.clear();
-    const first = c => !level && (c.a === 'ANTS' || c.a === 'GUNN'), pool = shuffle(CLUES.filter(c => !asked.has(c.a) && !first(c))).slice(0, 15).concat(CLUES.filter(first)).map(c => Object.assign({}, c, { must: first(c) ? 1 : 0 })), tall = clamp(Math.floor((Y(brim()) - (U.W < 640 ? 262 : 110)) / 21), 7, size), lay = layCross(pool, want, size, tall);
+    const first = c => !hard && (c.a === 'ANTS' || c.a === 'GUNN'), pool = shuffle(CLUES.filter(c => !asked.has(c.a) && !first(c))).slice(0, 15).concat(CLUES.filter(first)).map(c => Object.assign({}, c, { must: first(c) ? 1 : 0 })), tall = clamp(Math.floor((Y(brim()) - (stacked() ? 310 : 110)) / 21), 6, size), lay = layCross(pool, want, size, tall);
     lay.put.forEach(p => asked.add(p.a));
-    Object.assign(Z, { my, level, w: lay.w, h: lay.h, put: lay.put, at: {}, now: null, i: 0, quiet: 0, ad: 26, over: false, mine: 0, told: false, rise: 0, help: 12, secs: level ? Math.max(75, 240 - 35 * level) : 0 });
+    Object.assign(Z, { my, hard, w: lay.w, h: lay.h, put: lay.put, at: {}, now: null, i: 0, quiet: 0, stuck: 0, ad: 26, over: false, told: false, rise: 0, help: 14, secs: hard ? Math.max(60, 150 - 18 * hard) : 0 });
     const box = make('div', 'in'), grid = make('div', 'cw'), side = make('div', 'side'), keys = make('div', 'keys'), clue = make('p', 'clue');
     box.append(clue, grid, side, keys); U.openPage('sheet cross').append(box); Z.grid = grid; Z.clue = clue; grid.style.setProperty('--w', Z.w);
     Z.put.forEach(p => { p.cells = cellsOf(p); p.cells.forEach((k, i) => { const c = Z.at[k] = Z.at[k] || { k, want: p.a[i], got: '', in: [] }; c.in.push(p); if (!i) c.n = p.n; }); });
@@ -527,22 +490,26 @@ U.games = (() => {
       const b = c.el = make('button'); b.type = 'button'; b.tabIndex = -1; b.append(make('b')); if (c.n) b.append(make('small', '', c.n)); b.onclick = () => { const both = c.in.length > 1 && c.in.includes(Z.now); pickClue(both && Z.i === Z.now.cells.indexOf(k) ? c.in.find(p => p !== Z.now) : c.in.includes(Z.now) ? Z.now : c.in[0], k); }; grid.append(b);
     }
     /* what he has already done. on the first one, one of them is right */
-    const ant = !level && Z.put.find(p => p.a === 'ANTS'), taken = new Set(ant ? ant.cells : []), others = [];
-    shuffle(Z.put.filter(p => p.a !== 'ANTS' && p.a !== 'GUNN' && BUG_BY_LENGTH[p.a.length])).forEach(p => { if (others.length < 2 && !p.cells.some(k => taken.has(k))) { others.push(p); p.cells.forEach(k => taken.add(k)); } });   // two that don't cross, so you can read them
+    const ant = !hard && Z.put.find(p => p.a === 'ANTS'), taken = new Set(ant ? ant.cells : []), others = [];
+    shuffle(Z.put.filter(p => p.a !== 'ANTS' && p.a !== 'GUNN' && BUG_BY_LENGTH[p.a.length])).forEach(p => { if (others.length < (ant ? 1 : 2) && !p.cells.some(k => taken.has(k))) { others.push(p); p.cells.forEach(k => taken.add(k)); } });   // if there are two they don't cross, so you can read them
     others.forEach(scrawl);
     if (ant) { ant.done = 'him'; ant.cells.forEach((k, i) => { const c = Z.at[k]; c.got = 'ANTS'[i]; c.his = c.ok = true; }); }
     const ul = make('ul'); Z.put.forEach(p => { const li = p.li = make('li'), b = make('button', '', ''); b.type = 'button'; b.append(make('b', '', p.n + (p.down ? ' ↓' : ' →')), make('span', '', p.q)); b.onclick = () => pickClue(p); li.append(b); ul.append(li); }); side.append(ul);
     ['qwertyuiop', 'asdfghjkl', 'zxcvbnm⌫'].forEach(r => { const d = make('div'); [...r].forEach(ch => { const b = make('button', '', ch); b.type = 'button'; b.onpointerdown = e => { e.preventDefault(); type(ch === '⌫' ? 'Backspace' : ch); }; if (ch === '⌫') b.setAttribute('aria-label', 'delete'); d.append(b); }); keys.append(d); });
     fitCross(); pickClue(Z.put.find(p => !p.done));
     hud({ stop: () => menu(), stopText: L.stop, right: () => ['done', stack(Z.put.filter(p => p.done).length, Z.put.length)] });
-    say(!level ? fill(CW.intro, { n: others.length + (ant ? 1 : 0) }) : level === 1 ? CW.water : bag('cmore', CW.more), { hold: 2.2 });
+    say(!again || !hard ? fill(CW.intro, { n: ASKS.NUMBERS[others.length + (ant ? 1 : 0)] }) : hard === 1 ? CW.water : bag('cmore', CW.more), { hold: 2.2 });
     return new Promise(res => { Z.done = res; });
   }
   /* he writes a bug in it */
-  function scrawl(p) { p.bug = bag('b' + p.a.length, BUG_BY_LENGTH[p.a.length]); p.cells.forEach((k, i) => { const c = Z.at[k]; if (!c.ok && (!c.got || c.his || Z.level > 1)) { c.got = p.bug[i]; c.his = true; } }); }
+  function scrawl(p) { p.bug = bag('b' + p.a.length, BUG_BY_LENGTH[p.a.length]); p.cells.forEach((k, i) => { const c = Z.at[k]; if (!c.ok && (!c.got || c.his || Z.hard > 1)) { c.got = p.bug[i]; c.his = true; } }); }
+  /* on a touch screen it needs its own keys. they go under the squares, or beside them if the screen is wider than it's tall. the whole list of clues is there too, if there's room for it */
+  const stacked = () => U.W < 640 || (TOUCH && U.H > U.W);
   function fitCross() {
-    const { W, P } = U, wide = W >= 640, gap = parseFloat(getComputedStyle($('.in', page)).paddingTop), room = page.clientHeight - gap - 8 * P - (wide ? 12 : Z.clue.offsetHeight + $('.keys', page).offsetHeight + 12), across = wide ? page.clientWidth * .56 - 44 : W - 30;
-    page.style.setProperty('--cell', Math.floor(clamp(Math.min(room / Z.h, across / Z.w), 18, U.P > 4 ? 58 : 44)) + 'px');
+    const { W, P } = U, d = page.dataset, keys = $('.keys', page), tall = page.clientHeight - margin(); d.keys = stacked() ? 'under' : TOUCH ? 'beside' : 'none'; d.list = stacked() ? 'no' : 'yes';
+    if (d.keys === 'beside' && $('.side', page).offsetHeight + keys.offsetHeight > tall - 8 * P - 26) d.list = 'no';
+    const room = tall - (stacked() ? 14 * P + Z.clue.offsetHeight + keys.offsetHeight + 12 : foot()), across = W < 640 ? W - 30 : page.clientWidth * (stacked() ? 1 : .56) - (stacked() ? 88 : 44);
+    const cell = Math.floor(clamp(Math.min(room / Z.h, across / Z.w), 18, U.P > 4 ? 76 : 60)); page.style.setProperty('--cell', cell + 'px'); d.tiny = cell < 34 ? 'yes' : 'no';
   }
   function paintCross() {
     Object.values(Z.at).forEach(c => { c.el.firstChild.textContent = c.got; c.el.className = (c.his ? 'his ' : '') + (c.ok ? 'ok ' : '') + (Z.now && Z.now.cells.includes(c.k) ? 'on ' : '') + (Z.now && Z.now.cells[Z.i] === c.k ? 'cur' : ''); });
@@ -563,9 +530,14 @@ U.games = (() => {
     const p = Z.now; step(1); c.in.forEach(solve); paintCross();
     if (!p.done && p.cells.every(k => Z.at[k].got && !Z.at[k].his)) { p.cells.forEach(k => { const el = Z.at[k].el; el.classList.add('no'); wait(.4).then(() => el.classList.remove('no')); }); snd.no(); }
   }
+  /* the first time you're stuck he tells you it's a bug. the second time he gives you a letter, so nobody is ever stuck for long */
+  function letter(p) {
+    const c = p.cells.map(k => Z.at[k]).find(c => !c.ok); if (!c || !remark(() => fill(bag('cletter', CW.letter), { l: c.want.toLowerCase() }), 2)) return;
+    c.got = c.want; c.his = false; c.ok = true; snd.tick(); if (Z.at[p.cells[Z.i]].ok) step(1); c.in.forEach(solve); paintCross();
+  }
   function solve(p) {
     if (p.done || !p.cells.every(k => Z.at[k].got === Z.at[k].want)) return;
-    p.done = 'you'; Z.mine++; p.cells.forEach(k => { Z.at[k].ok = true; if (Z.at[k].his) Z.at[k].his = false; });
+    p.done = 'you'; p.cells.forEach(k => { Z.at[k].ok = true; if (Z.at[k].his) Z.at[k].his = false; });
     Z.rise = Math.max(0, Z.rise - .13);                                     // every one you get pushes the water back down
     const f = aWorth(), r = Z.at[p.cells[Math.floor(p.cells.length / 2)]].el.getBoundingClientRect(); snd.good(); pay(f, cellX(r.left + r.width / 2), cellY(r.top)); showHud();
     if (Z.put.every(p => p.done)) { Z.over = true; Z.done('all'); return; }
@@ -576,14 +548,13 @@ U.games = (() => {
     fonts: true, size() { if (Z.grid && Z.grid.isConnected) fitCross(); },
     tick(dt) {
       if (page.hidden || Z.over || !Z.now || !Z.grid.isConnected) return;
-      shut.t += dt; if (tired() && !tongue.on) { Z.over = true; return Z.done('tired'); }
       if (Z.secs) {
         Z.rise += dt / Z.secs; const box = page.getBoundingClientRect(), h = page.clientHeight, top = Z.grid.getBoundingClientRect().top - box.top, line = box.top + h - wet; soak((h - top) * Math.min(1, Z.rise));
-        Z.put.forEach(p => under(p.li, line)); if (Z.rise >= 1) { Z.over = true; return Z.done('wet'); }
-        if ((Z.help -= dt) <= 0) { Z.help = Math.max(9, 24 - 4 * Z.level); const p = shuffle(Z.put).find(p => !p.done && p !== Z.now && BUG_BY_LENGTH[p.a.length] && !p.cells.every(k => Z.at[k].his)); if (p && remark(() => { scrawl(p); paintCross(); return fill(bag('helps', CW.helps), { bug: p.bug.toLowerCase() }); }, 2)) snd.tick(); }
+        Z.put.forEach(p => under(p.li, line)); under(Z.clue, line); if (Z.rise >= 1) { Z.over = true; return Z.done('wet'); }
+        if ((Z.help -= dt) <= 0) { Z.help = Math.max(9, 24 - 4 * Z.hard); const p = shuffle(Z.put).find(p => !p.done && p !== Z.now && BUG_BY_LENGTH[p.a.length] && !p.cells.every(k => Z.at[k].his)); if (p && remark(() => { scrawl(p); paintCross(); return fill(bag('helps', CW.helps), { bug: p.bug.toLowerCase() }); }, 2)) snd.tick(); }
       }
       if ((Z.ad -= dt) <= 0) Z.ad = remark(U.pitch.ad, 1) ? 40 : 2;
-      if ((Z.quiet += dt) > 15) { Z.quiet = -8; const p = Z.now; if (p.done) return; const n = p.a.length; if (BUG_BY_LENGTH[n]) remark(() => fill(bag('chint', CW.hint), { n, bug: bag('b' + n, BUG_BY_LENGTH[n]).toLowerCase() }), 2); }
+      if ((Z.quiet += dt) > 13) { Z.quiet = 0; const p = Z.now, n = p.a.length; if (p.done) return; if (Z.stuck++ % 2 || !BUG_BY_LENGTH[n]) letter(p); else remark(() => fill(bag('chint', CW.hint), { n: ASKS.NUMBERS[n], bug: bag('b' + n, BUG_BY_LENGTH[n]).toLowerCase() }), 2); }
     },
     key(e) {
       if (!Z.now || Z.over || e.target.closest('#bar,.say')) return; const p = Z.now;
@@ -598,5 +569,5 @@ U.games = (() => {
   };
 
   const GAMES = { fractions, quiz, words, cross };
-  return { start, menu, GAMES, G, S, Z, N, shut, wave, layCross, makeGrid };
+  return { start, menu, GAMES, G, S, Z, N, shut, level, wave, layCross, makeGrid };
 })();

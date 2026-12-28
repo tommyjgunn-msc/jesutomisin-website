@@ -1,7 +1,7 @@
 /* Every drawing, as text or as simple shapes. One character is one pixel.
    gunn's greens and the bug gold come off the cover of "how to get rid of ants".
    The blues are one blue, the one old japanese printers got from berlin, with more or less water in it.
-   The plug is the red they kept for the sun. */
+   The plug is the same red that the sky goes in the evening. */
 
 const PAL = {
   k: '#1f2a24', d: '#41634f', g: '#6f9f7b', l: '#93c199', h: '#c3e0bd', // ink and frog greens
@@ -220,19 +220,23 @@ function gunnGrid(o) {
   }
   return g;
 }
-/* what was holding the water in */
+/* what was holding the water in: a rubber stopper with a ring on it. the last SUNK rows are the part that goes down the hole */
 const PLUG = [
-  '....yyyyy....',
-  '...yo...oy...',
-  '...y.....y...',
-  '...yo...oy...',
-  '....yyoyy....',
-  '.kkkkkokkkkk.',
-  'kVVVVVVVVVVVk',
-  'kVVVVVVVVVUUk',
-  'kUUUUUUUUUUUk',
-  '.kkkkkkkkkkk.',
-];
+  '......yyyyy......',
+  '.....yo...oy.....',
+  '.....y.....y.....',
+  '.....yo...oy.....',
+  '......yyyyy......',
+  '.....kkkkkkk.....',
+  '....kVVVVVUUk....',
+  '.kkkkkkkkkkkkkkk.',
+  'kVVVVVVVVVVVVVUUk',
+  '.kkkkkkkkkkkkkkk.',
+  '...kVVVVVVVUUk...',
+  '...kVVVVVVVUUk...',
+  '....kUUUUUUUk....',
+  '.....kkkkkkk.....',
+], SUNK = 4;
 const GUNN_MOUTH = { x: 21, y: GUNN_H - 12 };           // where the tongue comes out, in his own box
 
 /* ------------------------------------------------------------------ turning drawings into something the page can use */

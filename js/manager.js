@@ -2,7 +2,7 @@
    His details are written in index.html, under "the manager's office". What gunn says about it is in lines.js, under "manager". */
 (() => {
   'use strict';
-  const { $, CALM, bag, snd, gunn, headroom, wearing } = U, L = LINES.manager;
+  const { $, CALM, bag, snd, gunn } = U, L = LINES.manager;
   const slip = $('#slip'), says = $('.witness p', slip), cv = $('.witness canvas', slip), c = cv.getContext('2d');
   /* the game stops while you're in there. he comes in with you, to hear what you say about him */
   const him = { x: 0, y: 0, rest: 'nervous', mood: null, moodT: 0, since: 0, look: [0, 0], blink: 2, t: 0, gulp: 0, talk: false, open: false, hop: null, tint: '', tintT: 0, spill: 9, set: null };

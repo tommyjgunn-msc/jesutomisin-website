@@ -47,7 +47,7 @@ Add any of these to the address:
 | --- | --- |
 | `?hour=21` | Pretends that it's nine in the evening. The sky follows the visitor's clock. |
 | `?date=2027-06-01` | Pretends that it's that day, for the things that are only sold for a while. |
-| `?shut=10` | Makes gunn close every game after ten seconds. He normally picks a random time. |
+| `?shut=1` | Makes gunn close the games after one round. He normally picks a number from two to five. |
 | `?place=nigeria` | Picks the quiz questions for a place. |
 | `#stories` | Goes straight to the stories. |
 

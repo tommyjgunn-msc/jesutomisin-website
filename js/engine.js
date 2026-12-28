@@ -57,7 +57,7 @@ const U = (() => {
   const ground = () => U.R - GROUND;                                                    // what he stands on when there's no water
   const talk = () => small() && U.H > 560 ? clamp(Math.round(U.R * .235), 44, 68) : clamp(Math.round(U.R * .205), 34, 50);
   const seat = () => U.R - talk() + Math.round(U.pond.low);                             // where his lily pad floats. what he says goes underneath
-  const brim = () => seat() - 15;                                                       // where a sheet of paper meets the water
+  const brim = () => seat() - (U.H < 400 ? 8 : 15);                                     // where a sheet of paper meets the water. on a phone that's lying on its side it comes closer to him
 
   function size() {
     const W = U.W = document.documentElement.clientWidth, H = U.H = innerHeight;
@@ -208,7 +208,7 @@ const U = (() => {
 
     const x = Math.round(f.x + dx), y = Math.round(f.y + dy);
     c.drawImage(gunnSprite(o), x, y);
-    if (f.plug) c.drawImage(sprite('plug', PLUG), x + 15, y + headroom() - PLUG.length + (o.sq < 0 ? -2 : o.sq > 1 ? 2 : 0) + 1);   // on his head, because where else would he put it
+    if (f.plug) c.drawImage(sprite('plug', PLUG), x + 13, y + headroom() - PLUG.length + (o.sq < 0 ? -2 : o.sq > 1 ? 2 : 0) + 1);   // on his head, because where else would he put it
 
     /* the things that float up. and three small lines by his mouth while he's talking */
     if (!CALM && /hearts|zzz|steam|shine/.test(o.extra || '') && (f.spill -= dt) <= 0) {
@@ -240,14 +240,14 @@ const U = (() => {
   }
 
   const voice = (() => {
-    const who = gunn, el = make('div', 'say'), words = make('div', 'words'), halo = make('p', 'halo'), ink = make('p', 'ink'), picksEl = make('div', 'picks'), said = make('div', 'said');
+    const who = gunn, el = make('div', 'say'), words = make('div', 'words'), ink = make('p', 'ink'), picksEl = make('div', 'picks'), said = make('div', 'said');
     said.setAttribute('role', 'status'); words.setAttribute('aria-hidden', 'true');
-    words.append(halo, ink); el.append(words, picksEl); el.hidden = true; sky.append(el, said);
+    words.append(ink); el.append(words, picksEl); el.hidden = true; sky.append(el, said);
     let text = '', moods = [], n = 0, hold = 0, picks = null, res = null, since = 0, leads = false;            // leads: there's a question at the end of this
     const place = () => !U.pond.wet
       ? { x: X(gunn.x + 36), y: Y(gunn.y + headroom() - 2) }
       : { x: U.W / 2, y: Y(seat() + (U.pond.swim ? 6 : 11)), wet: true };
-    const show = () => { const k = Math.floor(n), rest = text.slice(k); halo.innerHTML = ink.innerHTML = esc(text.slice(0, k)) + (rest ? `<i>${esc(rest)}</i>` : ''); };
+    const show = () => { const k = Math.floor(n), rest = text.slice(k); ink.innerHTML = esc(text.slice(0, k)) + (rest ? `<i>${esc(rest)}</i>` : ''); };
     const mood = () => { while (moods.length && n >= moods[0].at) feel(who, moods.shift().mood, 99); };
     const ready = () => { if (!picksEl.classList.contains('wait')) return; picksEl.classList.remove('wait'); if (picks && U.pond.wet) toKeys(picksEl); };
     const finish = v => { const r = res; res = null; picks = null; el.hidden = true; hush(null); who.talk = false; if (who.moodT > 2) who.moodT = 1.3; if (r) r(v); };
@@ -268,7 +268,7 @@ const U = (() => {
     /* on the water he talks underneath himself. if there isn't room there for all of it he says it in parts, a sentence or two at a time, so he's never behind his own words */
     function parts(line, asks) {
       const at = place(), room = U.H - at.y - U.P, shut = el.hidden; if (!at.wet) return [line];
-      const tall = (s, last) => { ink.textContent = s.replace(/\[[a-z]+\] */g, ''); halo.textContent = ''; picksEl.hidden = !last; return el.offsetHeight; };
+      const tall = (s, last) => { ink.textContent = s.replace(/\[[a-z]+\] */g, ''); picksEl.hidden = !last; return el.offsetHeight; };
       picksEl.replaceChildren(...(asks || []).map(p => make('span', 'lnk', p.t || p))); el.classList.add('wet'); el.hidden = false;
       const bits = [], before = []; let from = 0, title = false, mood = '';
       for (let i = 0; i <= line.length; i++) {                                              // sentences, but not the ones inside a title: "tomorrow bless you, mr. noname"
@@ -296,7 +296,7 @@ const U = (() => {
         el.classList.toggle('wet', !!at.wet);
         const w = el.offsetWidth, h = el.offsetHeight, left = at.wet ? at.x - w / 2 : at.x - w;
         el.style.left = Math.round(clamp(left, 3 * P, Math.max(3 * P, U.W - w - 3 * P))) + 'px';
-        const top = at.wet ? Math.min(at.y, U.H - h - P) : Math.max(P, at.y - h); el.style.top = Math.round(top) + 'px';
+        const top = at.wet ? Math.min(at.y, U.H - h - P) : Math.max(P, at.y - h); el.style.top = Math.round(top) + 'px'; el.classList.toggle('over', !!at.wet && top < at.y - 1);      // over: on a short phone a long sentence goes over the edge of his pad
         v.box = at.wet && [cellX(at.x - w / 2) - 2, cellY(top) - 1, cellX(at.x + w / 2) + 2, cellY(top + h) + 1]; hush(v.box);
       },
       tick(dt) {
@@ -487,17 +487,18 @@ const U = (() => {
 
   /* paper comes down from the top. the shop comes up out of the water. both stop where the water starts, so he's always in front of them */
   const MOVES = { sheet: [{ transform: 'translateY(-102%)' }, { transform: 'none' }], shop: [{ transform: 'translateY(102%)' }, { transform: 'none' }], menu: [{ opacity: 0 }, { opacity: 1 }] };
-  let kind = '';
+  let kind = '', sliding = false;
+  const onPaper = yes => { bar.classList.toggle('on-paper', yes); };
   const slide = (frames, secs, easing) => CALM || document.hidden ? Promise.resolve() : page.animate(frames, { duration: secs * 1000 / (U.rate * U.rush), easing, fill: 'both' }).finished.then(a => { a.cancel(); }, () => {});
   function openPage(cls) {
     const fresh = page.hidden || page.className !== cls; U.place.names = null;
-    page.className = cls; page.innerHTML = ''; page.hidden = false; page.scrollTop = 0; kind = /menu/.test(cls) ? 'menu' : /shop/.test(cls) ? 'shop' : 'sheet'; fitPage();
-    if (fresh && kind !== 'menu') { snd.paper(); slide(MOVES[kind], kind === 'shop' ? .5 : .42, 'cubic-bezier(.2,.75,.25,1)'); }
+    page.className = cls; page.innerHTML = ''; page.hidden = false; page.scrollTop = 0; kind = /menu/.test(cls) ? 'menu' : /shop/.test(cls) ? 'shop' : 'sheet'; sliding = fresh && kind === 'sheet'; fitPage();
+    if (fresh && kind !== 'menu') { snd.paper(); slide(MOVES[kind], kind === 'shop' ? .5 : .42, 'cubic-bezier(.2,.75,.25,1)').then(() => { sliding = false; if (page.hasAttribute('data-whole') && !page.hidden) onPaper(true); }); }
     return page;
   }
   async function closePage() {
     if (page.hidden) return;
-    const was = page.firstChild; page.inert = true; U.place.names = null;
+    const was = page.firstChild; page.inert = true; U.place.names = null; onPaper(false);
     await slide(MOVES[kind].slice().reverse(), kind === 'menu' ? .14 : .26, 'cubic-bezier(.6,0,.9,.5)');
     page.inert = false; if (page.firstChild !== was) return;                 // somebody has put something else there already
     page.hidden = true; page.innerHTML = ''; page.className = ''; kind = '';
@@ -507,19 +508,19 @@ const U = (() => {
     return new Promise(res => {
       const done = () => { page.hidden = true; page.innerHTML = ''; page.className = ''; page.style.transformOrigin = ''; kind = ''; res(); };
       if (CALM) { feel(gunn, 'munch', 1.2); return done(); }
-      stopTongue(); page.inert = true; let a = null;
-      lick(U.C / 2, cellY(page.offsetHeight * .5), { speed: 620,
-        got() { const m = mouthOf(gunn); page.style.transformOrigin = `${X(m.x) - page.offsetLeft}px ${Y(m.y)}px`; a = page.animate([{ transform: 'none' }, { transform: 'scale(.02)' }], { duration: 300 / (U.rate * U.rush), easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'both' }); return null; },
+      stopTongue(); page.inert = true; onPaper(false); let a = null;
+      lick(U.C / 2, cellY(page.offsetTop + page.offsetHeight * .5), { speed: 620,
+        got() { const m = mouthOf(gunn); page.style.transformOrigin = `${X(m.x) - page.offsetLeft}px ${Y(m.y) - page.offsetTop}px`; a = page.animate([{ transform: 'none' }, { transform: 'scale(.02)' }], { duration: 300 / (U.rate * U.rush), easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'both' }); return null; },
         back() { gunn.gulp = .9; snd.splat(); if (a) a.cancel(); page.inert = false; done(); } });
     });
   }
-  let cover = null;
+  /* a sheet of paper hangs under the words at the top. if it's as wide as the window it goes all the way up instead, and the words are on it. the other two are always behind them */
   function fitPage() {
-    page.style.height = kind === 'menu' ? U.H + 'px' : Y(brim()) + 'px'; page.style.setProperty('--him', (U.pond.swim ? 6 : 22) * U.P + 'px');
-    const w = kind === 'sheet' ? page.offsetWidth : U.W; cover = kind === 'sheet' || kind === 'shop' ? [cellX((U.W - w) / 2), -1, cellX((U.W + w) / 2), brim() - 1] : null;
+    const whole = kind === 'sheet' && page.offsetWidth > U.W - 40, top = kind === 'sheet' && !whole ? bar.offsetHeight : 0; page.style.top = top + 'px'; page.toggleAttribute('data-whole', whole); if (!whole) onPaper(false); else if (!sliding) onPaper(true);
+    page.style.height = (kind === 'menu' ? U.H : Y(brim()) - top) + 'px'; page.style.setProperty('--him', (U.pond.swim ? 6 : 22) * U.P + 'px');
   }
 
-  /* the bar along the top: the manager on the left, and the ways out on the right.
+  /* the words along the top: the manager on the left, and the ways out on the right.
      and two numbers on the water: what you have, and how it's going. right() gives [label, html] */
   let hudIs = null, written = [];
   /* if there isn't room for his words and the numbers, the numbers go away until he's finished */
@@ -536,7 +537,7 @@ const U = (() => {
     const r = hudIs.right && hudIs.right(); $('.right', counts).hidden = !r; if (r) { $('.right small', counts).textContent = r[0]; $('.right span', counts).innerHTML = r[1]; }
     measure();
   }
-  /* where the writing and the paper are, so the ripples can go round them */
+  /* where the writing is, so that nothing else gets in the way of it */
   function measure() { written = counts.hidden ? [] : ['.left', '.right:not([hidden])'].map(q => $(q, counts)).filter(Boolean).map(e => { const r = e.getBoundingClientRect(); return Object.assign([cellX(r.left) - 2, cellY(r.top) - 1, cellX(r.right) + 2, cellY(r.bottom) + 1], { p: e }); }); }
   /* the lettering comes from google. all of it is sent for at the start, and gunn waits a moment for his before he says hello (frog.js).
      when it arrives the words change size but the window hasn't, so only what's written is measured again */
@@ -546,14 +547,14 @@ const U = (() => {
     const sheet = $('link[href*="fonts.googleapis"][onload]'); if (sheet) sheet.addEventListener('load', send); send();
     document.fonts.addEventListener('loadingdone', () => { if (!U.C) return; measure(); const m = U.modes[U.mode]; if (m && m.fonts) m.size(); });
   }
-  const writing = () => written.concat(voice.open && voice.box ? [voice.box] : [], cover && !page.hidden ? [cover] : []);
+  const writing = () => written.concat(voice.open && voice.box ? [voice.box] : []);
 
   return Object.assign(U, {
-    $, make, rand, clamp, lerp, hyp, TAU, CALM, TOUCH, Q, sky, stage, ctx, page, bar, bag, next, seqs, shuffle, ease, tween,
-    mem, remember, pretend, today, X, Y, cellX, cellY, size, small, GROUND, ground, seat, brim, talkRoom: talk, wait, until, tickWaits, snd,
+    $, make, rand, clamp, lerp, hyp, TAU, CALM, TOUCH, Q, sky, stage, ctx, page, bar, bag, next, shuffle, ease, tween,
+    mem, remember, pretend, today, X, Y, cellX, cellY, size, small, GROUND, ground, seat, brim, wait, until, tickWaits, snd,
     gunn, feel, mouthOf, wearing, has, headroom, stand, corner, middle, onPad, inWater, spot, sit, bob, DIP, hopTo, tickGunn, drawGunn, puff, puffs, tickPuffs, drawPuffs,
-    fill, voice, say, mutter, remark, lastSaid: () => lastSaid, tongue, lick, tickTongue, drawTongue, stopTongue, paperEdge, drawBug,
-    splat, splats, tickSplats, clearSplats, bits, burst, tickBits,
-    fr, plus, less, enough, num, frText, frHTML, stack, WORTH, aWorth, purse, pay, tickPops, icon, toKeys, openPage, closePage, eatPage, fitPage, hud, showHud, writing,
+    fill, voice, say, mutter, remark, tongue, lick, tickTongue, drawTongue, stopTongue, paperEdge, drawBug,
+    splat, tickSplats, clearSplats, bits, burst, tickBits,
+    fr, plus, less, enough, num, frText, frHTML, stack, aWorth, purse, pay, tickPops, icon, toKeys, openPage, closePage, eatPage, fitPage, hud, showHud, writing,
   });
 })();

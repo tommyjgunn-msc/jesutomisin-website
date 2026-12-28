@@ -1,6 +1,6 @@
-/* The place. A sky that keeps the same time as you, the moon, the far bank, and a pond that's empty until gunn pulls the plug.
-   It's all flat colour. Where two colours meet, one breaks up into the other a pixel at a time, the way a woodblock printer
-   wipes one ink out into another. There's one blue in it, and one red.
+/* The place. A sky that keeps the same time as you, the far bank, and a pond that's empty until gunn pulls the plug.
+   It's printed. Where two colours meet, one breaks up into the other in very small dots, the way a woodblock printer wipes one ink out into another.
+   The dots are much smaller than gunn's pixels, and the bank and the waves are smooth, so he's the only thing here that looks like he does.
    ?hour=21 pretends it's nine in the evening. */
 U.pond = {
   level: U.GROUND,                                    // how far up the screen the water has come, in rows
@@ -12,81 +12,82 @@ U.pond = {
 };
 U.place = (() => {
   'use strict';
-  const { $, make, clamp, lerp, CALM, Q, sky, snd, gunn, wait, tween, ease, burst, puff, hopTo, pond, GROUND, ground, seat, stand, middle, sit, DIP } = U;
+  const { $, make, clamp, lerp, TAU, CALM, Q, sky, snd, gunn, wait, tween, ease, burst, puff, hopTo, pond, GROUND, ground, seat, stand, middle, sit, DIP, Y, cellX } = U;
 
-  /* ------------------------------------------------------------------ the inks
-     top: the band along the top, which the bar is printed on. high, low: the sky. glow: what's coming up from behind the far bank, and how much of it.
-     ink, link: what you can read on that sky. water: the top of it, the middle, the bottom. far: where it meets the bank */
+  /* ------------------------------------------------------------------ the inks. there's one blue in it, and one red
+     high, low: the sky. glow: what's coming up from behind the far bank, and how much of it. ink, link: what you can read on that sky.
+     water: the top of it, the middle, the bottom. the bottom is the floor as well, when there's no water. far: where it meets the bank */
 
-  const PAPER = '#efe7d6', INK = '#101d3a';
+  const INK = '#101d3a';
   const SKIES = {
-    dawn: { from: 5, top: '#1a3c69', high: '#9ab7c8', low: '#e5dcc8', glow: '#cf5439', much: .42, bank: '#3f6a94', ink: INK, link: '#173f86', moon: '#f8f2e5', water: ['#34679a', '#1b4a80', '#0e2347'], far: '#c5d3d5' },
-    day: { from: 7, top: '#12305c', high: '#82abc6', low: '#dce1d7', glow: '#f3ecdc', much: .55, bank: '#38688f', ink: INK, link: '#133674', moon: '#f8f2e5', water: ['#2f6397', '#1b4a80', '#0e2347'], far: '#c9d8da' },
-    dusk: { from: 16.5, top: '#0f2347', high: '#7f9cb9', low: '#ddd0b8', glow: '#c8432b', much: 1, bank: '#1b3660', ink: INK, link: '#132c62', moon: '#f9f1e0', water: ['#285788', '#173f70', '#0b1b3a'], far: '#cf6a4b' },
-    night: { from: 19.5, top: '#081129', high: '#10264f', low: '#21477a', glow: '#5580ae', much: .6, bank: '#0a1836', ink: '#f3ecdc', link: '#f3ecdc', moon: '#f3ead2', water: ['#23507f', '#133058', '#070f24'], far: '#6d93b9' },
+    dawn: { from: 5, high: '#9ab7c8', low: '#e5dcc8', glow: '#cf5439', much: .42, bank: '#3f6a94', ink: INK, link: '#173f86', water: ['#34679a', '#1b4a80', '#0e2347'], far: '#c5d3d5' },
+    day: { from: 7, high: '#82abc6', low: '#dce1d7', glow: '#f3ecdc', much: .55, bank: '#38688f', ink: INK, link: '#133674', water: ['#2f6397', '#1b4a80', '#0e2347'], far: '#c9d8da' },
+    dusk: { from: 16.5, high: '#7f9cb9', low: '#ddd0b8', glow: '#c8432b', much: 1, bank: '#1b3660', ink: INK, link: '#132c62', water: ['#285788', '#173f70', '#0b1b3a'], far: '#cf6a4b' },
+    night: { from: 19.5, high: '#10264f', low: '#21477a', glow: '#5580ae', much: .6, bank: '#0a1836', ink: '#f3ecdc', link: '#f3ecdc', water: ['#23507f', '#133058', '#070f24'], far: '#6d93b9' },
   };
   const hour = () => { const q = parseFloat(Q.get('hour')), d = new Date(); return q >= 0 && q < 24 ? q : d.getHours() + d.getMinutes() / 60; };
   const which = (h = hour()) => h < SKIES.dawn.from ? 'night' : Object.keys(SKIES).filter(k => SKIES[k].from <= h).pop();
+  const T = { now: SKIES[which()], name: which(), names: null };
 
   /* ------------------------------------------------------------------ printing */
 
-  const pack = h => { const n = parseInt(h.slice(1), 16); return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; };
-  const GRAIN = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  const grain = (x, y, t) => t * 16 > GRAIN[(y & 3) * 4 + (x & 3)] + .5;                 // is this pixel the second colour yet ?
+  const DOT = 2, GRAIN = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];          // how big a dot is, in px, and which ones change first
   const hash = i => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
-  /* at(x, y) gives a packed colour, or 0 for nothing */
-  function print(cv, w, h, at) {
-    cv.width = w; cv.height = h; Object.assign(cv.style, { width: w * U.P + 'px', height: h * U.P + 'px' });
-    const c = cv.getContext('2d'), im = c.createImageData(w, h), d = new Uint32Array(im.data.buffer);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d[y * w + x] = at(x, y);
-    c.putImageData(im, 0, 0); return cv;
-  }
   const mixed = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), t)).toString(16).padStart(2, '0')).join('');
-  /* stops: [[row, colour], ...]. between two rows, one colour turns into the other. it goes by way of a few colours in between, so the grain stays soft */
-  const ladder = (stops, by = 4) => {
-    stops = stops.flatMap(([y, c], i) => { const n = stops[i + 1]; if (!n || n[1] === c) return [[y, c]]; return Array.from({ length: by }, (_, k) => [lerp(y, n[0], k / by), mixed(c, n[1], k / by)]); }); const s = stops.map(([y, c]) => [y, pack(c)]); return (x, y) => { let i = 0; while (i < s.length - 1 && y >= s[i + 1][0]) i++; const a = s[i], b = s[i + 1]; return b && y >= a[0] && grain(x, y, (y - a[0] + .5) / (b[0] - a[0])) ? b[1] : a[1]; };
-  };
+  /* a list of inks, from one end of something to the other. f(t) gives a colour, or a colour and how solid it is */
+  const inks = (n, f) => Array.from({ length: n + 1 }, (_, i) => { const [c, solid] = [].concat(f(i / n), 1), v = parseInt(c.slice(1), 16); return (Math.round(clamp(solid, 0, 1) * 255) << 24 | (v & 255) << 16 | (v >> 8 & 255) << 8 | v >> 16) >>> 0; });
+  /* prints a strip of it, h px tall, right across c, starting at top. at(y) says how far down the list it is, from 0 to 1, y px down the strip.
+     it's the same all the way across, so it's only worked out once, four dots wide */
+  function strip(c, top, h, list, at) {
+    const rows = Math.max(1, Math.ceil(h / DOT)), cv = make('canvas'), t = cv.getContext('2d'), im = t.createImageData(4, rows), d = new Uint32Array(im.data.buffer), last = list.length - 1; cv.width = 4; cv.height = rows;
+    for (let y = 0; y < rows; y++) { const v = clamp(at((y + .5) * DOT), 0, 1) * last, i = Math.min(last - 1, Math.floor(v)); for (let x = 0; x < 4; x++) d[y * 4 + x] = (v - i) * 16 > GRAIN[(y & 3) * 4 + x] + .5 ? list[i + 1] : list[i]; }
+    t.putImageData(im, 0, 0); c.save(); c.translate(0, Math.round(top / DOT)); c.fillStyle = c.createPattern(cv, 'repeat'); c.fillRect(0, 0, c.canvas.width, rows); c.restore();
+  }
+  function sheet(cv, w, h) { cv.width = Math.ceil(w / DOT); cv.height = Math.ceil(h / DOT); Object.assign(cv.style, { width: cv.width * DOT + 'px', height: cv.height * DOT + 'px' }); return cv.getContext('2d'); }
+  const print = (cv, w, h, list, at) => strip(sheet(cv, w, h), 0, h, list, at);
+  /* and for what isn't dots: as sharp as the screen is */
+  const sharp = () => Math.min(2, window.devicePixelRatio || 1);
+  function clean(cv, w, h) { const k = sharp(), c = cv.getContext('2d'); cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k); Object.assign(cv.style, { width: w + 'px', height: h + 'px' }); c.setTransform(k, 0, 0, k, 0, 0); return c; }
 
-  const hill = x => 5 + Math.sin(x / 61 + 1.1) * 3 + Math.sin(x / 23 + 4) * 1.2;
-  /* the light behind the bank, over whatever sky is there. t: 0 at the top of it, 1 where it meets the bank */
-  const lit = s => { const c = [0, .34, .67, 1].map((k, i) => i ? pack(mixed(s.low, s.glow, k)) : 0); return (x, y, t) => { const v = clamp(t, 0, 1) ** 1.5 * s.much * 3, i = Math.min(2, Math.floor(v)); return grain(x, y, v - i) ? c[i + 1] : c[i]; }; };
+  /* the light behind the bank, over whatever sky is there. it comes in slowly, and then it changes colour */
+  const light = s => inks(15, u => [mixed(s.low, s.glow, Math.max(.34, u)), u * 3]);
+  const over = (s, base, u) => mixed(base, mixed(s.low, s.glow, Math.max(.34, u)), Math.min(1, u * 3));
+  /* the water. it gets darker quickly, then it waits, and then it goes all the way down to the floor. t: 0 is the top of it, 1 is the bottom */
+  const water = t => { const [a, b, c] = T.now.water; return t < .5 ? mixed(a, b, t * 2) : mixed(b, c, t * 2 - 1); };
+  const deep = d => { const all = full() * U.P, wait = all * .34, end = all - (GROUND + 2) * U.P; return d < all * .2 ? d / all * 2.5 : .5 + .5 * clamp((d - wait) / (end - wait), 0, 1); };
+  /* where it meets the bank there's a pale edge */
+  const PALE = 40, pale = s => inks(7, u => [s.far, u * .8]), thinner = d => clamp(1 - d / PALE, 0, 1) ** 1.7;
+  /* the far bank */
+  const hill = x => 5 + Math.sin(x / 61 + 1.1) * 3 + Math.sin(x / 23 + 4) * 1.2, HILL = 11;
+  function drawBank(cv, line = 0) {
+    const { W, P } = U, h = HILL * P, c = clean(cv, W, h); c.fillStyle = T.now.bank; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= W + 4; x += 4) c.lineTo(x, h - hill(cellX(x)) * P); c.lineTo(W + 4, h); c.fill();
+    cv.style.top = line - h + 'px';
+  }
 
-  /* ------------------------------------------------------------------ the layers, from the back: the sky, the glow, the moon, then the bank and the water. everything but the sky and the moon moves with the water */
+  /* ------------------------------------------------------------------ the layers, from the back: the sky, the light, then the bank and the water, then what's on the water. everything but the sky moves with the water.
+     then gunn, and then the water that's in front of him while it's on its way up */
 
-  const air = $('#air'), back = make('div', 'run'), face = make('canvas'), far = $('#far'), near = $('#near'), run = make('div', 'run'), fringe = $('#fringe');
-  const glow = make('canvas'), land = make('canvas'), crest = make('canvas'), lake = make('canvas'), haze = make('canvas'), crest2 = make('canvas'), lake2 = make('canvas');
-  const behindAll = make('div', 'behind'); behindAll.setAttribute('aria-hidden', 'true'); back.append(glow); behindAll.append(back, face); air.after(behindAll); far.append(land, crest, lake, haze); near.append(run); run.append(crest2, lake2);
-  const UP = 46, CREST = 28;                                                             // how tall the glow is, and how tall a wave can be
-  const T = { now: SKIES[which()], name: which() };
+  const far = $('#far'), near = $('#near'), back = make('div', 'run'), run = make('div', 'run'), run2 = make('div', 'run');
+  const air = make('canvas'), glow = make('canvas'), bank = make('canvas', 'clean'), haze = make('canvas'), skin = make('canvas', 'clean'), lakes = [make('canvas'), make('canvas')], crests = [make('canvas', 'clean'), make('canvas', 'clean')];
+  back.append(glow); run.append(bank, crests[0], lakes[0], haze); far.append(air, back, run, skin); run2.append(crests[1], lakes[1]); near.append(run2);
+  const CREST = 28;                                                                      // how tall a wave can be
 
-  /* the moon hangs in the middle. when the pond is full it comes up exactly far enough to cut it in two */
-  const moon = () => { const r = Math.round(Math.min(U.C * .2, U.R * .17)); return { x: Math.round(U.C / 2), y: Math.round(U.R * .38), r }; };
-  const horizon = () => { const m = moon(); return m.y + Math.round(m.r * .22); };
+  /* how far down the page the water stops, when it's full. a small window needs more water than sky, because there's writing on the water */
+  const horizon = () => Math.round(U.R * (U.small() ? .35 : lerp(.36, .417, clamp((U.H - 480) / 300, 0, 1))));
   const full = () => U.R - horizon();
 
-  let inks = '';
+  let dark = '';
   function size() {
-    const { C, R } = U, m = moon(), left = U.OX + 'px';
-    T.name = which(); const s = T.now = SKIES[T.name]; inks = T.name;
-    const root = document.documentElement; root.dataset.sky = T.name;
-    Object.entries({ top: s.top, 'sky-high': s.high, 'sky-low': s.low, 'on-sky': s.ink, 'sky-link': s.link, water: s.water[1], deep: s.water[2], horizon: horizon() * U.P + U.OY + 'px', seat: seat() * U.P + U.OY + 'px' }).forEach(([k, v]) => root.style.setProperty('--' + k, v));
-    const theme = $('meta[name=theme-color]'); if (theme) theme.content = s.top;
+    T.name = dark = which(); const s = T.now = SKIES[T.name], { W, H, P } = U, root = document.documentElement, depth = full() * P, up = clamp(H * .26, 110, 260); root.dataset.sky = T.name;
+    Object.entries({ 'sky-high': s.high, 'on-sky': s.ink, 'sky-link': s.link }).forEach(([k, v]) => root.style.setProperty('--' + k, v));
+    const theme = $('meta[name=theme-color]'); if (theme) theme.content = s.high;
 
-    print(air, C, R, ladder([[0, s.high], [R * .16, s.high], [R * .62, s.low]], 6)); Object.assign(air.style, { left, top: U.OY + 'px' });
-    const d = m.r * 2 + 1, white = pack(s.moon); print(face, d, d, (x, y) => (x - m.r) ** 2 + (y - m.r) ** 2 <= (m.r + .3) ** 2 ? white : 0); Object.assign(face.style, { left: (m.x - m.r) * U.P + U.OX + 'px', top: (m.y - m.r) * U.P + U.OY + 'px' });
-
-    /* the band along the top wears away into the sky */
-    const top = pack(s.top); print(fringe, C, 7, (x, y) => grain(x, y, 1 - (y + .5) / 7) ? top : 0); fringe.style.left = left;
-
-    /* the far bank, with whatever light there is behind it */
-    const light = lit(s), bank = pack(s.bank);
-    print(glow, C, UP + 1, (x, y) => light(x, y, y / UP)); print(land, C, 12, (x, y) => 11 - y <= hill(x) ? bank : 0); Object.assign(glow.style, { left, top: -UP * U.P + 'px' }); Object.assign(land.style, { left, top: -11 * U.P + 'px' });
-
-    const depth = full(), body = ladder([[0, s.water[0]], [depth * .2, s.water[1]], [depth * .34, s.water[1]], [depth - GROUND - 2, s.water[2]]]);
-    [lake, lake2].forEach(cv => { print(cv, C, R, body); Object.assign(cv.style, { left, top: 0 }); });
-    const pale = pack(s.far); print(haze, C, 12, (x, y) => grain(x, y, .95 * (1 - (y + .5) / 12) ** 1.4) ? pale : 0); Object.assign(haze.style, { left, top: 0 });
-    [crest, crest2].forEach(cv => { cv.width = C; cv.height = CREST; Object.assign(cv.style, { left, top: -CREST * U.P + 'px', width: C * U.P + 'px', height: CREST * U.P + 'px' }); });
-    near.style.height = ground() * U.P + U.OY + 'px';
+    print(air, W, H, inks(10, t => mixed(s.high, s.low, t)), y => (y / H - .14) / .48);
+    print(glow, W, up, light(s), y => (y / up) ** 1.5 * s.much); glow.style.top = -glow.height * DOT + 'px';
+    drawBank(bank); lakes.forEach(l => print(l, W, depth + 2 * P, inks(14, water), deep)); print(haze, W, PALE, pale(s), thinner);
+    crests.forEach(cv => { clean(cv, W, CREST * P); cv.style.top = 1 - CREST * P + 'px'; });
+    clean(skin, W, depth); skin.style.top = Y(horizon()) + 'px'; marks = [];
+    near.style.height = Y(ground()) + 'px';
     pond.low = pond.wet && pond.swim ? sink() : 0; tones();
     if (pond.wet && !pond.moving) pond.level = full();
     at = null; put();
@@ -94,17 +95,18 @@ U.place = (() => {
 
   /* how much lower he goes for a puzzle, in rows */
   const sink = () => U.H < 700 ? clamp(Math.round((700 - U.H) / U.P / 2), 0, U.small() ? 24 : 14) : 0;
-  /* the colour of the water where the paper ends, and behind what he says */
+  /* the colour of the water at the bottom of a sheet of paper, and the paper turning into it. and the colour of it where he talks */
+  const WET = 40;
   function tones() {
-    const s = T.now, depth = full(), root = document.documentElement.style, tone = row => mixed(s.water[1], s.water[2], clamp((row - horizon() - depth * .34) / (depth * .66 - GROUND - 2), 0, 1)), under = tone(U.brim()), ink = pack(under), wet = make('canvas');
-    print(wet, 4, 16, (x, y) => grain(x, y, (y + .5) / 16) ? ink : 0); root.setProperty('--under', under); root.setProperty('--words', tone(seat() + 18)); root.setProperty('--wet-edge', `url(${wet.toDataURL()})`);
+    const root = document.documentElement.style, under = water(deep((U.brim() - horizon()) * U.P)), edge = make('canvas'); edge.width = 4; edge.height = WET / DOT;
+    strip(edge.getContext('2d'), 0, WET, inks(6, t => [under, t]), y => y / WET); root.setProperty('--under', under); root.setProperty('--words', water(deep((seat() + 14 - horizon()) * U.P))); root.setProperty('--wet-edge', `url(${edge.toDataURL()})`);
   }
 
-  /* the water goes wherever its level says. it moves by single screen pixels, not by big ones, so it's smooth */
+  /* the water goes wherever its level says, and the light goes with it */
   let at = null; const dpr = () => window.devicePixelRatio || 1;
   function put() {
-    const y = Math.round(((U.R - pond.level) * U.P + U.OY) * dpr()) / dpr(); if (y === at) return; at = y;
-    far.style.transform = run.style.transform = back.style.transform = `translate3d(0,${y}px,0)`;
+    const y = Math.round(Y(U.R - pond.level) * dpr()) / dpr(); if (y === at) return; at = y;
+    back.style.transform = run.style.transform = run2.style.transform = `translate3d(0,${y}px,0)`;
   }
 
   /* ------------------------------------------------------------------ the top of the water, when it's on its way somewhere */
@@ -112,63 +114,55 @@ U.place = (() => {
   const swell = x => pond.mound * Math.exp(-(((x - U.C / 2) / pond.wide) ** 2)) + pond.slosh * (1 + Math.sin(x * .085 - U.clock * 5) * .6 + Math.sin(x * .033 + U.clock * 3.1) * .4);
   let flat = true;
   function drawCrest() {
-    const c = crest.getContext('2d'), still = pond.mound < .15 && pond.slosh < .1; if (still && flat) return; flat = still;
-    c.clearRect(0, 0, U.C, CREST); const d = crest2.getContext('2d'); d.clearRect(0, 0, U.C, CREST);
-    if (still) return;
-    const [a] = T.now.water;
-    for (let x = 0; x < U.C; x++) { const h = Math.min(CREST, Math.round(swell(x))); if (h < 1) continue; c.fillStyle = a; c.fillRect(x, CREST - h, 1, h); c.fillStyle = PAL.T; c.fillRect(x, CREST - h, 1, 1); }
-    d.drawImage(crest, 0, 0);
+    const still = pond.mound < .08 && pond.slosh < .03; if (still && flat) return; flat = still;
+    const { W, P } = U, tall = CREST * P, [c, d] = crests.map(cv => { const g = cv.getContext('2d'); g.clearRect(0, 0, W + 1, tall + 1); return g; }); if (still) return;
+    const body = new Path2D(), edge = new Path2D(); let on = false; body.moveTo(-8, tall + 2);
+    for (let x = -8; x <= W + 8; x += 4) { const h = Math.min(CREST - 1, swell(cellX(x))) * P, y = tall - h; body.lineTo(x, y); if (h > 1.5) { on ? edge.lineTo(x, y) : edge.moveTo(x, y); on = true; } else on = false; }
+    body.lineTo(W + 8, tall + 2); body.closePath(); [c, d].forEach(g => { g.fillStyle = T.now.water[0]; g.fill(body); g.strokeStyle = PAL.T; g.lineWidth = 2; g.stroke(edge); });
   }
 
-  /* ------------------------------------------------------------------ what's on the water once it has settled */
+  /* ------------------------------------------------------------------ what's on the water once it has settled: a few short lines of light, and rings going out from him */
 
-  const RIPPLES = Array.from({ length: 90 }, (_, i) => ({ u: hash(i) ** 1.35, x: hash(i + 90), w: hash(i + 50), k: hash(i + 7) }));
-  function drawWater(c) {
-    const { C, R } = U, hz = horizon(), s = T.now, t = CALM ? 0 : U.clock, dry = U.writing().concat(T.names || []), many = Math.round(RIPPLES.length * Math.min(1, C / 330) * pond.calm);
-    const clear = (x, y, w) => !dry.some(b => x + w > b[0] && x < b[2] && y >= b[1] && y <= b[3]);
-    for (let i = 0; i < many; i++) {
-      const r = RIPPLES[i], y = hz + 3 + Math.floor(r.u * (R - GROUND - hz - 6)), w = 3 + Math.floor(r.w * (3 + r.u * 20)), x = Math.floor((r.x * (C + 40) + t * (.5 + r.u * 1.6)) % (C + 40)) - 20;
-      if (clear(x, y, w)) { c.fillStyle = r.k < .6 ? s.water[0] : s.water[2]; c.fillRect(x, y, w, 1); }
-    }
-    /* the moon, upside down, in pieces */
-    const m = moon(), tall = (hz - m.y + m.r) * 1.15, beat = Math.floor(t * 2.2);
-    for (let j = 1; j < tall * pond.calm; j++) {
-      const dy = hz - j / 1.15 - m.y, half = Math.sqrt(Math.max(0, m.r ** 2 - dy ** 2)), near = j / tall; if (hash(j * 3 + Math.floor((beat + j) / 3)) < .16 + near * .55) continue;
-      const a = half * (.5 + .5 * hash(j + beat % 5)), b = half * (.5 + .5 * hash(j + 40 + (beat + j) % 5)), x = Math.round(m.x - a), w = Math.round(a + b); if (w < 2) continue;
-      if (clear(x, hz + j, w)) { c.fillStyle = near < .34 ? s.moon : near < .7 ? s.far : PAL.L; c.fillRect(x, hz + j, w, 1); }
-    }
-  }
-  /* rings, going out from him */
-  const rings = [];
+  /* each line comes up slowly, drifts a little, and goes. then there's one somewhere else. they keep away from anything there is to read */
+  const glints = Array.from({ length: 56 }, (_, i) => ({ n: i, t: hash(i + 5), a: 0 }));
+  const rings = []; let marks = [];                                                      // marks: everywhere something was drawn last time, so that it can be wiped off
   const ring = (y = seat() + 4, r = 14) => { if (!CALM) rings.push({ t: 0, y, r }); };
-  function drawRings(c, dt) {
-    for (let i = rings.length - 1; i >= 0; i--) {
-      const g = rings[i]; g.t += dt / 1.5; if (g.t >= 1) { rings.splice(i, 1); continue; }
-      const rx = g.r + 58 * ease.out(g.t), ry = rx * .17, x0 = U.C / 2; c.fillStyle = g.t < .35 ? PAL.T : PAL.L;
-      for (let a = 0; a < 6.283; a += 1.1 / rx) { if (hash(Math.floor(a * 9) + i) < g.t * .85) continue; c.fillRect(Math.round(x0 + Math.cos(a) * rx), Math.round(g.y + Math.sin(a) * ry), 1, 1); }
+  function drawSkin(dt) {
+    const { W, C, R, P } = U, c = skin.getContext('2d'), hz = horizon(), s = T.now, rows = R - GROUND - hz - 8, dry = U.writing().concat(T.names || []), many = Math.round(glints.length * clamp(C / 330, .36, 1)), mid = W / 2;
+    marks.forEach(m => c.clearRect(...m)); marks = [];
+    c.lineCap = 'round';
+    if (pond.calm > 0) for (let i = 0; i < many; i++) {
+      const g = glints[i]; if (!CALM && (g.t += dt / (8 + hash(i) * 6)) >= 1) { g.t = 0; g.n += glints.length; g.a = 0; }
+      const u = hash(g.n) ** 1.35, w = 3 + hash(g.n + 50) * (3 + u * 18), y = hz + 5 + u * rows, x = hash(g.n + 90) * (C + 10) - 10 + (g.t - .5) * (3 + u * 9), hit = dry.some(b => x + w > b[0] - 1 && x < b[2] + 1 && y > b[1] - 1 && y < b[3] + 1);
+      g.a += ((hit ? 0 : CALM ? .7 : Math.sin(g.t * Math.PI)) - g.a) * Math.min(1, CALM ? 1 : dt * 5); const a = g.a * pond.calm; if (a < .02) continue;
+      const px = x * P, py = (y - hz) * P, dim = hash(g.n + 7) > .78; c.globalAlpha = dim ? a * .6 : a; c.strokeStyle = s.water[dim ? 2 : 0]; c.lineWidth = 2 + u; c.beginPath(); c.moveTo(px, py); c.lineTo(px + w * P, py); c.stroke(); marks.push([px - 4, py - 4, w * P + 8, 8]);
     }
+    const inIt = cutAt() !== null && !gunn.hide && pond.dip >= 26, oval = (y, r, a, thick) => { const cy = (y - hz) * P, rx = r * P, ry = rx * .17; c.globalAlpha = a; c.lineWidth = thick; c.beginPath(); c.ellipse(mid, cy, rx, ry, 0, 0, TAU); c.stroke(); marks.push([mid - rx - 3, cy - ry - 3, rx * 2 + 6, ry * 2 + 6]); };
+    c.strokeStyle = PAL.T;
+    for (let i = rings.length - 1; i >= 0; i--) { const g = rings[i]; g.t += dt / 1.8; if (g.t >= 1) { rings.splice(i, 1); continue; } oval(g.y, g.r + 58 * ease.out(g.t), .6 * (1 - g.t) ** 1.4, 1 + 1.4 * (1 - g.t)); }
+    if (inIt) oval(seat() + 2, (pond.dip > 38 ? 17 : 16) + (CALM ? 0 : Math.sin(U.clock * 1.7) * .5), .5, 2);
+    c.globalAlpha = 1;
   }
 
   /* ------------------------------------------------------------------ every frame */
 
   const shade = (key, g, col) => { const k = key + col; if (!shades.has(k)) { const e = make('canvas'), c = e.getContext('2d'); e.width = g.width; e.height = g.height; c.drawImage(g, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = col; c.fillRect(0, 0, e.width, e.height); shades.set(k, e); } return shades.get(k); }, shades = new Map();
   function tick(dt) {
-    if (which() !== inks) size();                                                       // it got dark while you were here
+    if (which() !== dark) size();                                                       // it got dark while you were here
     if (pond.wet && !pond.moving) {
       pond.calm = Math.min(1, pond.calm + dt * 1.4);
       /* in the water he comes up to talk with feeling, and goes back down to his eyes */
       const up = U.tongue.on || gunn.gulp > 0 || U.voice.open || (gunn.mood && gunn.mood !== 'normal') ? DIP.mouth : DIP.eyes;
       pond.dip += (up - pond.dip) * Math.min(1, dt * 9);
     }
-    haze.style.opacity = pond.calm; put(); drawCrest();
+    haze.style.opacity = pond.calm; put(); drawCrest(); drawSkin(dt);
   }
   function behind(c) {
-    const { C } = U, s = T.now, x = Math.round(C / 2), y = ground();
-    if (pond.calm > 0) drawWater(c);
+    const { C } = U, s = T.now, x = Math.round(C / 2), y = ground(), above = PLUG.length - SUNK;
     c.fillStyle = s.water[2]; c.fillRect(0, y, C, GROUND + 1);
     if (!pond.wet || pond.drop > 0) {
-      if (pond.out) { c.fillStyle = '#050a18'; c.fillRect(x - 6, y, 13, 3); c.fillRect(x - 5, y + 3, 11, 1); }
-      else if (!pond.wet) c.drawImage(sprite('plug', PLUG), x - 6, y - PLUG.length + 4 - pond.tug);
+      if (pond.out) { c.fillStyle = '#050a18'; c.fillRect(x - 5, y, 11, 3); c.fillRect(x - 4, y + 3, 9, 1); }
+      else if (!pond.wet) { const g = sprite('plug', PLUG), h = above + pond.tug; c.drawImage(g, 0, 0, g.width, h, x - 8, y - h, g.width, h); }      // the narrow end of it is down the hole
     }
     if (pond.wet && pond.lift > .02) {
       const pad = sprite('padB', PAD_BIG), py = seat() + U.bob() + Math.round(pond.drop), w = Math.round(48 * pond.squeeze);
@@ -178,13 +172,6 @@ U.place = (() => {
   }
   /* where the water crosses him, when he's in it. everything below this row is out of sight */
   const cutAt = () => pond.wet && (pond.swim || pond.lift < .5) ? seat() + 2 : null;
-  function front(c, dt) {
-    drawRings(c, dt);
-    if (cutAt() === null || gunn.hide) return;
-    const y = seat() + 2, x = Math.round(U.C / 2), w = pond.dip > 38 ? 15 : 14, k = Math.floor(U.clock * 3) % 2;
-    if (pond.dip < 26) return;
-    c.fillStyle = PAL.T; c.fillRect(x - w - 3 - k, y, 5, 1); c.fillRect(x + w - 1 + k, y, 5, 1); c.fillStyle = PAL.L; c.fillRect(x - w - 7 + k, y + 1, 8, 1); c.fillRect(x + w - k, y + 1, 8, 1);
-  }
 
   /* ------------------------------------------------------------------ pulling the plug */
 
@@ -277,21 +264,13 @@ U.place = (() => {
     gunn.set = null; p.moving = false;
   }
 
-  /* ------------------------------------------------------------------ a tall picture of the sky and the water, for things that scroll. line: the row the water starts at. beds: where it gets darker */
-  function scroll(cv, h, line, beds) {
-    const { C, P } = U, s = T.now, [a, b, d] = s.water, steps = beds.length, deep = i => mixed(b, d, (i + 1) / steps);
-    const bank = pack(s.bank), light = lit(s), pale = pack(s.far), warm = Math.min(46, line * .3);
-    const above = ladder([[0, s.high], [Math.min(90, line * .2), s.high], [Math.min(180, line * .5), s.low]]);
-    const below = ladder([[line, a], [line + 26, b]].concat(...beds.map((y, i) => [[y - 7, i ? deep(i - 1) : b], [y + 7, deep(i)]])));
-    const m = { x: Math.round(C * (U.small() ? .5 : .82)), y: line - 4, r: Math.round(Math.min(26, C * .13)) }, face = pack(s.moon);
-    print(cv, C, h, (x, y) => {
-      if (y >= line) return y < line + 12 && grain(x, y, .95 * (1 - (y - line + .5) / 12) ** 1.4) ? pale : below(x, y);
-      if (line - y <= hill(x)) return bank;
-      if ((x - m.x) ** 2 + (y - m.y) ** 2 <= (m.r + .3) ** 2) return face;
-      return (line - y < warm && light(x, y, 1 - (line - y) / warm)) || above(x, y);
-    });
-    cv.style.left = U.OX + 'px';
-    const c = cv.getContext('2d'); for (let i = 0; i < C / 5; i++) { const u = hash(i) ** 2, y = line + 2 + Math.floor(u * 15), w = 3 + Math.floor(hash(i + 50) * 16); c.fillStyle = hash(i + 7) < .6 ? PAL.L : b; c.fillRect(Math.floor(hash(i + 90) * (C + 20)) - 10, y, w, 1); }
+  /* ------------------------------------------------------------------ the same picture for the shop, which is taller than the window. line: where the water starts, in px. tall: all of it. beds: where it gets darker.
+     gives back a function that knows the colour at any height */
+  function scroll(cv, shore, line, tall, beds) {
+    const { W, P } = U, s = T.now, a = Math.min(90 * P, line * .2), b = Math.min(180 * P, line * .5), up = Math.min(52 * P, line * .34), n = beds.length || 1, c = sheet(cv, W, tall);
+    const high = y => (y - a) / (b - a), warm = y => clamp(1 - (line - y) / up, 0, 1) ** 1.5 * s.much, low = d => Math.min(.5, d / P / 52) + beds.reduce((t, y) => t + clamp((d + line - y) / P / 14 + .5, 0, 1), 0) / n / 2;
+    strip(c, 0, line, inks(10, t => mixed(s.high, s.low, t)), high); strip(c, line - up, up, light(s), y => warm(line - up + y)); strip(c, line, tall - line, inks(14, water), low); strip(c, line, PALE, pale(s), thinner); drawBank(shore, line);
+    return y => y < line ? over(s, mixed(s.high, s.low, clamp(high(y), 0, 1)), warm(y)) : mixed(water(low(y - line)), s.far, thinner(y - line) * .8);
   }
-  return Object.assign(T, { SKIES, PAPER, INK, size, tick, behind, front, cutAt, fill, drain, dive, ring, horizon, moon, full, grain, hash, print, ladder, pack, mixed, scroll, which });
+  return Object.assign(T, { SKIES, INK, size, tick, behind, cutAt, fill, drain, dive, ring, horizon, full, mixed, scroll, which, sharp });
 })();

@@ -3,7 +3,7 @@
    What's on the shelves comes out of stuff.js. What he says about it is in lines.js, under "store", "scheme" and "money". */
 U.shop = (() => {
   'use strict';
-  const { $, make, clamp, lerp, CALM, mem, remember, wait, snd, gunn, fill, bag, voice, say, mutter, burst, place, cellX, cellY, page, fr, plus, num, frText, frHTML, purse, hud, icon, toKeys } = U, L = LINES, T = L.store, M = L.scheme, D = L.money;
+  const { $, make, clamp, lerp, CALM, mem, remember, wait, snd, gunn, fill, bag, voice, say, mutter, burst, place, cellX, cellY, page, fr, frText, frHTML, purse, hud, icon, toKeys } = U, L = LINES, T = L.store, M = L.scheme, D = L.money;
 
   /* ------------------------------------------------------------------ what time of year it is */
 
@@ -103,17 +103,21 @@ U.shop = (() => {
   }
 
   function draw(one) {
-    const box = make('div', 'in'), print = make('canvas', 'print'); print.setAttribute('aria-hidden', 'true');
-    box.append(print, forYou(one), forFrog(), forFamily()); if (mem.own.snorkel) box.append(theSite());
+    const box = make('div', 'in'), back = make('div', 'print'); back.setAttribute('aria-hidden', 'true'); back.append(make('canvas'), make('canvas', 'clean'));
+    box.append(back, forYou(one), forFrog(), forFamily()); if (mem.own.snorkel) box.append(theSite());
     U.openPage('shop').append(box); painted = ''; paint(); if (watch) watch.disconnect(); watch = new ResizeObserver(paint); watch.observe(box);
   }
   /* the picture behind it is as long as whatever is on the shelves */
   let watch = null, painted = '', sky = '';
   function paint() {
     const box = $('.shop > .in'); if (!box) return;
-    const P = U.P, h = Math.ceil(box.offsetHeight / P), at = [...box.querySelectorAll('section')].slice(1).map(s => Math.round(s.offsetTop / P)), key = [h, U.C, P, place.name].concat(at).join(); if (key === painted) return; painted = key; sky = place.name;
-    place.scroll($('.print', box), h, at[0], at.slice(1));
+    const at = [...box.querySelectorAll('section')].slice(1).map(s => s.offsetTop), tall = box.offsetHeight, key = [place.name, U.W, tall].concat(at).join(); if (key === painted) return; painted = key; sky = place.name;
+    const [a, b] = $('.print', box).children; colour = place.scroll(a, b, water = at[0], tall, at.slice(1)); top();
   }
+  /* the words at the top of the window have whatever colour is behind them, so what's on the shelves goes away under them */
+  let colour = null, water = 0;
+  function top() { if (!colour) return; const y = page.scrollTop + U.bar.offsetHeight / 2; U.bar.style.setProperty('--behind', colour(y)); U.bar.classList.toggle('under', y > water + 20); }
+  function untop() { colour = null; U.bar.style.removeProperty('--behind'); U.bar.classList.remove('under'); }
 
   /* ------------------------------------------------------------------ buying, wearing, eating */
 
@@ -187,8 +191,8 @@ U.shop = (() => {
     bought = 0; idle = 0; told = {}; const one = sent ? U.pitch.choose(true) : null, found = mem.found;
     const left = new Promise(r => { leave = r; }); draw(one); hud({ stop: () => leave && leave(), stopText: T.done });
     if (one) toChosen(); else jump(at, 'instant');
-    page.onscroll = look; toKeys(one ? $('.chosen', page) : shelf(at)); greet(at, one);
-    await left; leave = null; page.onscroll = null; if (watch) watch.disconnect();
+    page.onscroll = () => { top(); look(); }; toKeys(one ? $('.chosen', page) : shelf(at)); greet(at, one);
+    await left; leave = null; page.onscroll = null; if (watch) watch.disconnect(); untop();
     if (treat) { const t = treat; treat = null; gunn.open = false; t.done(); } else voice.hush();
     await U.closePage(); if (U.mode === 'shop') U.mode = was;
     return mem.found && !found ? L.upAgain : bought || sent ? '' : bag('nothing', T.boughtNothing);

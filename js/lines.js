@@ -78,25 +78,26 @@ const LINES = {
 
   /* ---------------- the game show ---------------- */
 
-  title: "who's smarter than a frog ?",
+  title: "who's smarter ?",
   games: {
-    fractions: { name: 'vulgar fractions' },
-    quiz: { name: 'general knowledge' },
-    words: { name: 'word search' },
-    cross: { name: 'crossword' },
+    quiz: 'general knowledge',
+    words: 'word search',
+    fractions: 'vulgar fractions',
+    cross: 'crossword',
   },
   welcome: "[proud] pick one. i'm good at all of them.",
   pickAnother: ['[normal] pick another one.', "[smug] pick one that you're good at, this time.", '[happy] which one now ?'],
   leave: ['leave the pond', 'leave'], back: 'back', stop: 'stop',
-  again: 'again', another: 'another game', shop: ['the shop', 'shop'],
+  again: 'another round', another: 'another game', shop: ['the shop', 'shop'],
   youWin: ["[sulking] ok. you're smarter at that one.", '[suspicious] fine. that one is yours.', '[bored] well done. i let you.'],
   heWins: ["[proud] so i'm smarter. i've always known.", "[smug] don't feel bad. i'm a very smart frog.", '[proud] another one for me.'],
   nobodyWins: "[shrug] so we're the same.",
+  so: ['[normal] so. another round ?', "[smug] anyway. do you want to lose again ?", '[happy] where were we ? another one ?'],      // after he has stopped to sell you something
   /* only once you've beaten him at all four */
   verdict: "[shock] so you're smarter than me at everything ? [crying] congratulations. you're smarter than a frog. [bored] tell your family.",
   stopped: "[bored] you're stopping ? ok. i'll say you were busy.",
 
-  /* ---------------- closing time. he decides how long you can play for. it's different every time, and he doesn't tell you ----------------
+  /* ---------------- closing time. he decides how many rounds you get. it's different every time, and he doesn't tell you ----------------
      any: whenever. you: only if you're winning. him: only if he is */
   closing: {
     any: [
@@ -151,9 +152,7 @@ const LINES = {
       calendar: "[shrug] they can have the calendar. it's last year's.",
       certificate: '[angry] that was my certificate. now nobody will believe me.',
     },
-    round: ["[normal] that's all of them for now. [nervous] they said they'll be back.", "[happy] they've gone to call their friends.", '[thinking] they went that way. [nervous] or that way.', "[normal] ok. they're gone. don't sit down."],
-    toShop: "[happy] let's go to the shop before they come back.",
-    /* each time they come back there are more of them */
+    /* each time you win, there are more of them the next time */
     more: ["[nervous] they're back. there are more of them.", "[shock] they've told their cousins.", '[nervous] why are they running ?', "[crying] that's the whole church.", "[bored] they've stopped knocking.", '[dizzy] i owe all of these people ?'],
     cousin: "[happy] my cousin brought another {thing}. [nervous] i didn't tell him about the bugs.",
     aunty: '[love] the blue one is my aunty. [nervous] please don\'t touch her.',
@@ -180,9 +179,9 @@ const LINES = {
     noIdea: "[shrug] i don't know anything about there. i'll ask you about animals.",
     intro: "[proud] i'll ask, and we'll both answer, so it's fair.",
     introAway: "[thinking] i've never been to {place}. [proud] but how different can it be ? we'll both answer, so it's fair.",
-    question: 'question {n}',
+    question: 'question',
     water: '[nervous] the pond is coming up. answer before it reaches.',
-    harder: "[smug] ok. now i'll ask you the hard ones.",
+    more: ["[smug] ok. now i'll ask you the hard ones.", '[proud] five more. i wrote these ones myself.', "[suspicious] five more. don't search for them.", '[thinking] five more. [smug] i already know what i\'m going to say.'],
     drowned: ['[shrug] the paper is wet. it was {right}.', '[bored] you were still thinking. it was {right}.', "[sad] now nobody can read it. it was {right}."],
     locks: ["[smug] easy. {bug}.", "[smug] {bug}. i didn't even have to think.", '[proud] {bug}. next.', "[thinking] hm. [smug] {bug}.", '[smug] everybody knows this one. {bug}.'],
     youRight: ["[suspicious] that's what i was going to say.", '[sulking] lucky.', '[shrug] they must have changed it.', '[bored] ok. but "{bug}" was also a good answer.'],
@@ -190,7 +189,7 @@ const LINES = {
     bothRight: ['[proud] we both got it. i got it first.', '[happy] you see ? sometimes you listen.'],
     heRight: ['[excited] i got it ! did you see ? i got it !', '[smug] {bug}. i told you.'],
     bothWrong: ['[shrug] it was "{right}". nobody could have known that.', '[bored] {right}. ok. so we both failed.'],
-    end: { you: '[suspicious] {you} to {him}. [sulking] you searched for it.', him: '[proud] {him} to {you}. i said a bug every time, and i still beat you.', same: '[proud] {you} each. and i only ever said bugs.' },
+    end: { you: '[suspicious] {you} to {him}. [sulking] you searched for it.', him: '[proud] {him} to {you}. i said a bug every time, and i still beat you.', same: '[proud] {you} each. and i only ever said bugs.' },   // out of five
   },
 
   /* ---------------- word search ---------------- */
@@ -223,6 +222,7 @@ const LINES = {
     more: ["[smug] i've made the next one harder. i did it with my eyes closed.", '[proud] this one is longer. so am i.', "[normal] here's another one. [suspicious] i know all the answers."],
     water: '[nervous] the pond is coming up. write faster.',
     helps: ["[happy] i've done one for you. it's {bug}.", '[proud] that space was empty, so i put {bug}.', "[smug] {bug}. you're welcome."],
+    letter: ["[nervous] it has {l} in it. you didn't hear it from me.", "[bored] ok. {l}. i've put it there for you.", '[suspicious] {l}. [normal] i was going to say that.'],
     drowned: '[shrug] the paper is wet. nobody can read it now. [proud] so i win.',
   },
 

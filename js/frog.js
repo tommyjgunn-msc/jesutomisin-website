@@ -220,7 +220,6 @@
     place.behind(c);
     if (m && m.behind) m.behind(c);
     if (cut !== null) { c.save(); c.beginPath(); c.rect(0, 0, U.C, cut); c.clip(); U.drawGunn(c, gunn, dt); c.restore(); } else U.drawGunn(c, gunn, dt);   // in the water you only see what's above it
-    place.front(c, dt);
     if (m && m.front) m.front(c);
     U.drawTongue(c); U.drawPuffs(c);
     U.bits.forEach(b => { c.fillStyle = PAL[b.c]; c.fillRect(Math.round(b.x), Math.round(b.y), 1, 1); });
