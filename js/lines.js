@@ -288,7 +288,7 @@ const LINES = {
     { about: 'story', loop: true, say: ["[pleading] you've been here for {n} minutes. {title} takes {mins}. {hook}"], no: "[sulking] you have time to look at a frog, but you don't have {mins}." },
     { about: 'book', say: ["[proud] good {time}. i'm not here to disturb you. i only have one book to show you.", "[proud] it's $9.99, and there is no ant it cannot cure."], no: "[sulking] the last person bought two. i'm not saying it because of you." },
     { about: 'money', say: ["[suspicious] i don't tell everybody this. it's a business. it's bugs. so really, it's agriculture.", "[smug] join first. when you join, you'll understand."], no: "[bored] ok. don't say i didn't tell you." },
-    { about: 'story', say: ["[sad] he checks, you know. he asks me if anybody read {title}. and i have to look at him."], no: '[crying] ok. [bored] ok.', next: true },
+    { about: 'story', say: ["[sad] he checks, you know. he asks me if anybody read {title}. do you want me to lie to him?"], no: '[crying] ok. [bored] ok.', next: true },
     { about: 'debt', say: [
       '[crying] my family is in debt.',
       '[crying] my sister had children. she had four thousand of them. we did a naming ceremony for each one.',
