@@ -1,33 +1,101 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>jesutomisin is</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jesutomisin ipinmoye</title>
+<meta name="description" content="jesutomisin ipinmoye is a nigerian author and teacher. a frog called gunn looks after his website, badly.">
+<meta name="theme-color" content="#12305c">
+<link rel="canonical" href="https://jesutomisin.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jesutomisin.vercel.app/">
+<meta property="og:title" content="jesutomisin ipinmoye">
+<meta property="og:description" content="hello! i'm gunn. feel free to stick around.">
+<meta property="og:image" content="https://jesutomisin.vercel.app/images/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="a small green frog with a flower on his head, sitting in a pond at sunset, under the words: who's smarter than a frog ?">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="images/gunn.png">
+<link rel="apple-touch-icon" href="images/gunn-big.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- media="print" is so that gunn doesn't have to wait for the fonts -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Zen+Antique&family=Zen+Old+Mincho:wght@500;700;900&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Zen+Antique&family=Zen+Old+Mincho:wght@500;700;900&display=swap"></noscript>
+<link rel="stylesheet" href="css/pond.css">
 </head>
-<body class="landing-page">
-    <div class="container">
-        <main>
-            <h1>jesutomisin is <span id="rotating-text">a writer</span></h1>
-            <p>he is, so far, the author of two short story collections. <br>
-            one is pretty good and the other is wretched yet adored. <br>
-            he is currently working on <span id="rotating-work">a new novel about vitamins and explosions.</span></p>
-            
-            <nav>
-                <ul>
-                    <li><a href="about.html">about</a></li>
-                    <li><a href="work.html">work</a></li>
-                    <li><a href="shop.html">shop</a></li>
-                    <li><a href="dump.html">dump</a></li>
-                </ul>
-            </nav>
-        </main>
-    </div>
+<body>
 
-    <script src="js/script.js"></script>
+<!-- the band across the top of the sky. the manager is always here -->
+<header id="bar">
+  <button id="manager" class="lnk" type="button" aria-haspopup="dialog">speak to the manager</button>
+  <!-- for people on a keyboard or a screen reader, who shouldn't have to go through a frog to get in -->
+  <button id="straight-in" class="lnk" type="button">go straight to his stories</button>
+  <nav id="ways" aria-label="ways out"></nav>
+  <canvas id="fringe" aria-hidden="true"></canvas>
+</header>
+
+<main id="sky">
+  <h1 class="unseen">jesutomisin ipinmoye</h1>
+  <canvas id="air" aria-hidden="true"></canvas>       <!-- the sky and the moon -->
+  <div id="far" aria-hidden="true"></div>             <!-- the far bank and the water -->
+  <canvas id="goo" aria-hidden="true"></canvas>       <!-- what's left of the bugs -->
+  <section id="page" hidden></section>                <!-- the names of the games, a sheet of paper, or the shop -->
+  <canvas id="stage" aria-hidden="true"></canvas>     <!-- gunn -->
+  <div id="near" aria-hidden="true" hidden></div>     <!-- the water in front of him, on its way up -->
+  <button id="plug" class="spot" type="button">the plug</button>
+  <button id="feed" class="spot" type="button" hidden>feed gunn the bug</button>
+  <button id="gunn" class="spot" type="button">gunn</button>
+  <div id="counts" hidden>
+    <p class="left"><small>you have</small><span></span></p>
+    <p class="right"><small></small><span></span></p>
+  </div>
+</main>
+
+<!-- the manager's office -->
+<dialog id="slip" aria-labelledby="slip-name" tabindex="-1">
+  <div class="way-out"><button id="never-mind" class="lnk" type="button">never mind</button></div>
+  <div class="office">
+    <figure><img src="images/the-manager.jpg" width="510" height="680" alt="jesutomisin in a black shirt, sitting in a carved red chair and giving a thumbs up with a straight face"></figure>
+    <div class="words">
+      <h2 id="slip-name">the manager</h2>
+      <p class="ways-in">write to me at <a href="mailto:jipinmoye@alueducation.com">jipinmoye@alueducation.com</a></p>
+      <p class="ways-in">or find me on instagram, <a href="https://www.instagram.com/jesutomisin__/" target="_blank" rel="noopener">@jesutomisin__</a></p>
+      <p>my name is jesutomisin ipinmoye. i am many things. some of them are: nigerian, an author, a teacher, an engineer, anxiety riddled, obsessed with afro-presentism and the mythology of human thought, recklessly curious, anxious, pretentious, chaotic, passionate, a train wreck, and surviving.</p>
+      <h3>you might learn more about me here:</h3>
+      <ul>
+        <li><a href="https://jesutomisin.substack.com" target="_blank" rel="noopener">my substack</a></li>
+        <li><a href="https://open.spotify.com/episode/3OGYAkhZtc4mXX06MgQHwF?si=DdxT5fySSOiFmdBLXalx9A" target="_blank" rel="noopener">an interview with elizabeth awino, 2024</a></li>
+        <li><a href="https://storystoryoh.wordpress.com/2020/09/10/book-review-windows-by-jesutomisin-ipinmoye/" target="_blank" rel="noopener">a review of "windows" in storystoryoh, 2020</a></li>
+        <li><a href="https://app.thestorygraph.com/book_reviews/57d19ff7-7949-4876-9e37-5354e60ebab5" target="_blank" rel="noopener">various reviews of "windows" on thestorygraph, 2020</a></li>
+      </ul>
+    </div>
+    <div class="witness"><canvas width="48" height="48" aria-hidden="true"></canvas><p role="status"></p></div>
+  </div>
+</dialog>
+
+<noscript>
+  <div class="plain">
+    <h2>jesutomisin ipinmoye</h2>
+    <p>there's a frog on this page, but he needs javascript to be alive.</p>
+    <p>write to me at <a href="mailto:jipinmoye@alueducation.com">jipinmoye@alueducation.com</a>, or find me on instagram, <a href="https://www.instagram.com/jesutomisin__/">@jesutomisin__</a>.</p>
+    <p>my essays are on <a href="https://jesutomisin.substack.com">my substack</a>. my books are <a href="https://pagebookstore.com/products/how-to-get-rid-of-ants">how to get rid of ants</a> and <a href="https://www.amazon.com/windows-Jesutomisin-Ipinmoye/dp/9789820178">windows</a>.</p>
+  </div>
+</noscript>
+
+<script src="js/lines.js"></script>
+<script src="js/stuff.js"></script>
+<script src="js/puzzles.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/pond.js"></script>
+<script src="js/questions.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/pitch.js"></script>
+<script src="js/games.js"></script>
+<script src="js/manager.js"></script>
+<script src="js/frog.js"></script>
 </body>
 </html>

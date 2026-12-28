@@ -1,0 +1,5 @@
+.DS_Store
+.vercel/
+
+# the font from the old site was bought, so it can't be shared here
+fonts/
