@@ -42,7 +42,7 @@ const ESSAYS = [
   { t: 'a whole world, contained.', at: 'substack, 2026', w: 1110, u: SUB + 'a-whole-world-contained', hook: "it's about a film, a lighthouse and some noodles." },
   { t: 'rationalising.', at: 'substack, 2026', w: 209, u: SUB + 'rationalising', hook: "he can't decide whether to go to a party." },
   { t: 'love, being, and other monstrous things', at: 'substack, 2026', w: 3539, u: SUB + 'love-being-and-other-monstrous-things', hook: "it's about witches. it's also about love. shout out emem." },
-  { t: 'big sins, little sins', at: 'substack, 2026', w: 3630, u: SUB + 'big-sins-little-sins', hook: "it's about sailing the high seas. arrgh!" },
+  { t: 'big sins, little sins', at: 'substack, 2026', w: 3630, u: SUB + 'big-sins-little-sins', hook: "it's about sailing the high seas. arrgh !" },
   { t: 'maximalism', at: 'substack, 2026', w: 1959, u: SUB + 'maximalism', hook: 'he went to an art exhibition for the free wine.' },
   { t: "ruminations on place, fantasy, and nkereuwem albert's the bone river", at: 'vector, 2025', w: 1217, u: 'https://vector-bsfa.com/2025/12/04/ruminations-on-place-fantasy-and-nkereuwem-alberts-the-bone-river/', hook: "it's about somebody else's book. he liked it." },
   { t: 'forgetting america.', at: 'substack, 2025', w: 2398, u: SUB + 'forgetting-america', hook: "he's trying to leave twitter. he's been unsuccessful." },

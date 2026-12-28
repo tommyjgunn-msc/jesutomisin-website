@@ -20,7 +20,7 @@ const LINES = {
   /* ---------------- what jesutomisin is currently doing ---------------- */
 
   statuses: [
-    'a writer', 'working on being happy', 'trying his best', 'mysterious', 'an alleged author', 'in love', 'inspired!', 'present in this moment',
+    'a writer', 'working on being happy', 'trying his best', 'mysterious', 'an alleged author', 'in love', 'inspired !', 'present in this moment',
     'overthinking', 'listening', 'failing slowly and sexily', 'tired', 'going mad', 'teaching, poorly', 'doing pretty good these days', 'who he is.', 'observing',
   ],
   /* "working on ..." */
@@ -41,13 +41,13 @@ const LINES = {
   /* he acts out how jesutomisin is doing */
   acts: {
     'a writer': 'proud', 'working on being happy': 'happy', 'trying his best': 'pleading', 'mysterious': 'suspicious',
-    'an alleged author': 'suspicious', 'in love': 'love', 'inspired!': 'excited', 'present in this moment': 'happy',
+    'an alleged author': 'suspicious', 'in love': 'love', 'inspired !': 'excited', 'present in this moment': 'happy',
     'overthinking': 'thinking', 'listening': 'normal', 'failing slowly and sexily': 'smug', 'tired': 'yawn',
     'going mad': 'dizzy', 'teaching, poorly': 'shrug', 'doing pretty good these days': 'proud', 'who he is.': 'shrug', 'observing': 'suspicious',
   },
 
   firstBug: "[hungry] that looks like some good food. i can't see it properly. tap it for me ?",
-  seesBug: ['[hungry] there\'s another one.', '[excited] feed me! feed me !', '[hungry] please. i will collapse', '[hungry] that one looks good, damn.'],
+  seesBug: ['[hungry] there\'s another one.', '[excited] feed me ! feed me !', '[hungry] please. i will collapse', '[hungry] that one looks good, damn.'],
   fed: [
     "[munch] thank you. i hadn't eaten today.",
     "[munch] he was supposed to feed me, but he's {status}.",
@@ -135,7 +135,7 @@ const LINES = {
     saved: ['[love] my {thing} !', '[happy] thank you. put my {thing} down gently.', '[love] you saved my {thing}.'],
     streak: ["[shock] you don't mean it.", '[suspicious] have you played this before ?', '[tight] please slow down. i have to swallow.'],
     miss: [
-      '[bored] air ball!', "[bored] you missed. {tap} where the bug is going to be.",
+      '[bored] air ball !', "[bored] you missed. {tap} where the bug is going to be.",
       '[suspicious] the bug was right there. i was looking at it.', '[suspicious] are you okay ?', "[normal] is it your {mouse} ? you can tell me if it's your {mouse}.",
     ],
     missStreak: ['[angry] please respect yourself and drop the {mouse}.', "[sulking] that's {n} in a row.", '[bored] the bugs are not even running from you anymore.'],
@@ -288,7 +288,7 @@ const LINES = {
     { about: 'story', loop: true, say: ["[pleading] you've been here for {n} minutes. {title} takes {mins}. {hook}"], no: "[sulking] you have time to look at a frog, but you don't have {mins}." },
     { about: 'book', say: ["[proud] good {time}. i'm not here to disturb you. i only have one book to show you.", "[proud] it's $9.99, and there is no ant it cannot cure."], no: "[sulking] the last person bought two. i'm not saying it because of you." },
     { about: 'money', say: ["[suspicious] i don't tell everybody this. it's a business. it's bugs. so really, it's agriculture.", "[smug] join first. when you join, you'll understand."], no: "[bored] ok. don't say i didn't tell you." },
-    { about: 'story', say: ["[sad] he checks, you know. he asks me if anybody read {title}. do you want me to lie to him?"], no: '[crying] ok. [bored] ok.', next: true },
+    { about: 'story', say: ["[sad] he checks, you know. he asks me if anybody read {title}. do you want me to lie to him ?"], no: '[crying] ok. [bored] ok.', next: true },
     { about: 'debt', say: [
       '[crying] my family is in debt.',
       '[crying] my sister had children. she had four thousand of them. we did a naming ceremony for each one.',
@@ -354,7 +354,7 @@ const LINES = {
     give: 'give him {ask}', no: 'no', deny: "i didn't say that",
     gave: ['[love] God bless you. [greedy] do you have more ?', "[love] i'll pay you back on friday. [normal]", '[crying] nobody has ever done this for me. [normal] thank you.'],
     refused: ["[sad] ok. i'll tell them you said no.", '[suspicious] so you have {score}, and you have no heart.', '[sulking] ok. i was only asking.'],
-    denied: ['[normal] ok. [suspicious] but you said it.', "[suspicious] it's written down. [normal] i can't find it now.", "[sulking] so i'm a liar?"],
+    denied: ['[normal] ok. [suspicious] but you said it.', "[suspicious] it's written down. [normal] i can't find it now.", "[sulking] so i'm a liar ?"],
     /* in the shop, once he has borrowed from you. on fridays he really does pay */
     owes: 'what gunn owes you', askBack: 'ask for it back',
     excuses: ['[nervous] friday. i said friday.', '[normal] which money ?', "[happy] i've invested it for you. [normal] it's bugs.", '[sad] i gave it to my sister. she has four thousand children.', "[suspicious] who told you ?", '[normal] the person who has it has travelled.'],

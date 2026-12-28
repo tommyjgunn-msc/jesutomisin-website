@@ -10,9 +10,10 @@
 
   const statuses = L.statuses.concat(L.working.map(w => 'working on ' + w));
   U.status = 'a writer';
-  const bare = s => s.replace(/[.!]$/, '');
+  const bare = s => s.replace(/ *[.!]$/, '');                                // it goes in the middle of a sentence, so it can't have its own ending
+  const acts = Object.fromEntries(Object.entries(L.acts).map(([k, v]) => [bare(k), v]));
   function newStatus() { U.status = bare(bag('status', statuses)); return U.status; }
-  const withStatus = line => { const act = L.acts[U.status] || L.acts[U.status + '.'] || L.acts[U.status + '!']; return line.replace('{status}', (act ? `[${act}] ` : '') + U.status).replace(/(\. )(feel free)/, '$1[happy] $2'); };
+  const withStatus = line => { const act = acts[U.status]; return line.replace('{status}', (act ? `[${act}] ` : '') + U.status).replace(/(\. )(feel free)/, '$1[happy] $2'); };
 
   /* ------------------------------------------------------------------ the empty page */
 
