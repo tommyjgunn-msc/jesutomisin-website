@@ -153,7 +153,7 @@ a { color: inherit; }
 .shop section { position: relative; padding: 0 56px; } #page.shop h2 { font-size: 3.6rem; }
 .shop .above { color: var(--on-sky); padding-top: calc(var(--bar) + 34px); padding-bottom: calc(var(--p) * 36); } .shop .above a { color: var(--sky-link); }
 .shop .below { color: var(--paper); padding-top: 84px; padding-bottom: 88px; }
-#page.shop::after { content: ""; display: block; position: sticky; bottom: 0; height: 40px; margin-top: -40px; background: var(--wet-edge) left bottom / 8px 40px repeat-x; image-rendering: pixelated; pointer-events: none; }
+#page.shop::after { content: ""; display: block; position: sticky; bottom: 0; height: 40px; margin-top: -40px; background: var(--wet-edge) left bottom / 8px 40px repeat-x; box-shadow: 0 2px var(--under); image-rendering: pixelated; pointer-events: none; }  /* the shadow is for when what's on the shelves ends on a fraction of a pixel, and a line of the bottom would show */
 .shop header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 32px; margin-bottom: 30px; }
 .shop .jumps { display: flex; flex-wrap: wrap; gap: 0 26px; } .shop .jumps .lnk { min-height: 44px; font-weight: 700; } .shop .above .jumps .lnk { color: var(--sky-link); }
 .shop .shelf { display: grid; grid-template-columns: minmax(270px, 1fr) repeat(2, minmax(0, 1.7fr)); gap: 34px 40px; }

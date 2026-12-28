@@ -99,7 +99,7 @@ U.shop = (() => {
   function theSite() {
     const sec = section('site', 'below plain-site'), col = make('div', 'col'), N = L.normal, office = $('#slip .words'), copy = q => [...office.querySelectorAll(q)].map(e => e.cloneNode(true)), work = bag('nwork', L.working);
     $('h2', sec).textContent = 'jesutomisin ipinmoye'; sec.append(col);
-    col.append(make('p', '', fill(N.is, { status: U.status })), ...N.text.map(t => make('p', '', fill(t, { work }))), ...copy('p:not(.ways-in)'), ...copy('.ways-in'), ...copy('h3'), ...copy('ul')); return sec;
+    col.append(make('p', '', fill(N.is, { status: U.status })), ...N.text.map(t => make('p', '', fill(t, { work }))), ...copy('p:not(.ways-in, .thanks)'), ...copy('.ways-in'), ...copy('h3'), ...copy('ul')); return sec;
   }
 
   function draw(one) {
