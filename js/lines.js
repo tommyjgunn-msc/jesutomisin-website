@@ -96,8 +96,8 @@ const LINES = {
   nobodyWins: "[shrug] so we're both daft.",
   so: ['[normal] so. another round ?', "[smug] anyway. do you want to lose again ?", '[happy] where were we ? another one ?'],      // after he has stopped to sell you something
   /* only once you've beaten him at all four */
-  verdict: "[shock] so you won at everything ? [crying] congratulations. you're smarter than a frog. [bored] should we call bella hadid?",
-  stopped: ["[bored] you're stopping ? ok. i'll say you were busy.", '[smug] quitter!'],
+  verdict: "[shock] so you won at everything ? [crying] congratulations. you're smarter than a frog. [bored] should we call bella hadid ?",
+  stopped: ["[bored] you're stopping ? ok. i'll say you were busy.", '[smug] quitter !'],
 
   /* ---------------- closing time. he decides how many rounds you get. it's different every time, and he doesn't tell you ----------------
      any: whenever. you: only if you're winning. him: only if he is */

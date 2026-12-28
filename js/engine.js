@@ -5,7 +5,8 @@ const U = (() => {
   'use strict';
 
   const $ = (s, el = document) => el.querySelector(s);
-  const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const snug = s => typeof s === 'string' ? s.replace(/ (?=[?!])/g, '\u00a0') : s;                         // there's a space before a ? or a !. this keeps the mark from ending up alone on the next line
+  const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = snug(text); return e; };
   const rand = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -243,7 +244,7 @@ const U = (() => {
 
   const LOUD = { excited: 1.25, hello: 1.2, love: 1.15, crying: 1.3, shock: 1.35, sad: .85, bored: .86, angry: .78, sulking: .8, suspicious: .9, tight: 1.3, spicy: 1.4 };
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const fill = (text, d = {}) => text.replace(/\{(\w+)\}/g, (_, k) => k === 'mouse' ? (TOUCH ? 'finger' : 'mouse') : k === 'tap' ? (TOUCH ? 'tap' : 'click') : k === 'show' ? bag('show', LINES.shows) : d[k] === undefined ? '' : d[k]);
+  const fill = (text, d = {}) => snug(text.replace(/\{(\w+)\}/g, (_, k) => k === 'mouse' ? (TOUCH ? 'finger' : 'mouse') : k === 'tap' ? (TOUCH ? 'tap' : 'click') : k === 'show' ? bag('show', LINES.shows) : d[k] === undefined ? '' : d[k]));
   /* '[sad] oh. [happy] ok.' is one line with two feelings in it */
   function read(line) {
     const moods = []; let text = '';

@@ -517,7 +517,7 @@ U.games = (() => {
     Z.put.forEach(p => { p.li.className = (p.done ? 'done ' : '') + (p === Z.now ? 'on' : ''); });
     if (Z.now) showClue(Z.now);
   }
-  function showClue(p) { Z.clue.replaceChildren(make('b', '', p.n + (p.down ? ' ↓ ' : ' → ')), p.q); }
+  function showClue(p) { Z.clue.replaceChildren(make('b', '', p.n + (p.down ? ' ↓ ' : ' → ')), fill(p.q)); }
   function pickClue(p, k) {
     if (!p) return; Z.now = p;
     if (p.done === 'him' && !Z.told) { Z.told = true; mutter(CW.mineRight); }

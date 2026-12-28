@@ -136,7 +136,7 @@ const BUG_WORDS = ['ANT', 'FLY', 'BEE', 'MOTH', 'WASP', 'GNAT', 'ROACH', 'MIDGE'
 const CLUES = [
   { a: 'ANTS', q: 'his second book is about how to get rid of these' },
   { a: 'WINDOWS', q: 'his first book. most houses have them' },
-  { a: 'SOLITUDE', q: 'being alone. also the story where the ground talks' },
+  { a: 'SOLITUDE', q: 'being alone. also the story where a man talks to the ground' },
   { a: 'RAMEN', q: 'spicy ____ noodles. his story, and also a recipe' },
   { a: 'WELLINGTON', q: 'beef ____. he wrote it for a christmas anthology' },
   { a: 'LOGOUT', q: "sometimes, it's better to ____. he said so in an essay" },
