@@ -42,7 +42,9 @@ U.shop = (() => {
     head.append(make('h2', '', T.shelves[k]), nav); s.append(head); return s;
   }
   const shelf = k => $(`[data-shelf="${k}"]`, page);
-  const jump = (k, how = CALM ? 'instant' : 'smooth') => { const s = shelf(k); page.scrollTo({ top: s && k !== 'you' ? Math.max(0, s.offsetTop - (k === 'frog' ? 118 : 40)) : 0, behavior: how }); };
+  const jump = (k, how = CALM ? 'instant' : 'smooth') => { const s = shelf(k), to = s && k !== 'you' ? Math.max(0, s.offsetTop - (k === 'frog' ? 118 : 40)) : 0; page.scrollTo({ top: s && k === 'family' ? aboveHim(to) : to, behavior: how }); };
+  /* his business is at the bottom, so on a short window his head is in front of it. this is how far down to go for all of it to be above him. whole: even if the top of it has to go */
+  function aboveHim(to, whole) { const r = $('.biz', page).getBoundingClientRect(), top = r.top + page.scrollTop; return Math.max(to, Math.min(top + r.height - U.Y(gunn.y + U.headroom()) + 10, whole ? 1e6 : top - 64)); }
 
   /* above the water. one: the story he has picked out for you */
   function forYou(one) {
@@ -87,7 +89,7 @@ U.shop = (() => {
   function family(sec = shelf('family')) {
     if (!sec) return; const [one, two] = sec.querySelectorAll('.biz'), s = mem.scheme, owes = fr(...mem.owes), text = make('div');
     text.append(make('b', '', M.name), make('span', '', M.note));
-    if (!s) text.append(button(M.give, invest)); else {
+    if (!s) text.append(button(M.give, invest), button(M.ask, explain)); else {
       const n = make('div', 'now'); n.innerHTML = grown(s.k); text.append(n, make('p', 'same', fill(M.small, { big: big(s.k), price: '1/2' })), button(M.take, takeOut), button(M.bring, bring)); if (note) text.append(make('q', '', note));
     }
     one.replaceChildren(icon('scheme', { edge: true }), text);
@@ -153,27 +155,35 @@ U.shop = (() => {
     if ((grow += dt) < 6 + s.k * .4) return;
     grow = 0; s.k++; remember(); const m = $('.biz .same', page); if (m) { m.previousSibling.innerHTML = grown(s.k); m.textContent = fill(M.small, { big: big(s.k), price: '1/2' }); snd.tick(); }
   }
+  const reveal = () => { if ($('.biz', page)) page.scrollTo({ top: aboveHim(page.scrollTop, true), behavior: CALM ? 'instant' : 'smooth' }); };          // for when it has grown
+  /* how it works, if you ask */
+  async function explain() {
+    idle = 0; const a = await say(M.how, { picks: [M.give, L.pitchNo], hold: 14 });
+    if (a === 0) await invest(); if (a === 1) mutter(D.refused[0]);
+  }
   async function invest() {
     idle = 0;
     if (mem.scheme) return say(fill(M.status, { big: big(mem.scheme.k) }));
     if (!purse.can(fr(1, 2))) { snd.no(); const a = await say(M.poor); if (U.mode === 'home') U.home.ask = Math.min(U.home.ask, U.home.t + 2); return a; }
-    purse.take(fr(1, 2)); mem.scheme = { k: 0 }; grow = 0; remember(); snd.good(); family(); return say(M.in);
+    purse.take(fr(1, 2)); mem.scheme = { k: 0 }; grow = 4; remember(); snd.good(); family(); reveal(); return say(M.in);
   }
   async function takeOut() {
     idle = 0; if (!mem.scheme) return; const d = () => ({ big: big(mem.scheme.k) });
     if (await say(fill(M.sure, d()), { picks: M.surePicks }) !== 1) return mem.scheme && mutter(M.left);
     if (await say(M.paused, { picks: M.pausedPicks }) !== 1) return mem.scheme && mutter(M.left);
+    const a = await say(M.gone, { picks: M.gonePicks }); if (a === 0) return mem.scheme && bring(); if (a !== 1) return mem.scheme && mutter(M.left);
     if (await say(M.shouting, { hold: .8 }) === 'cut' || !mem.scheme) return;
     const was = d(); purse.add(fr(1, 2)); mem.scheme = null; remember(); snd.good(); family(); say(fill(M.out, was));
   }
   async function bring() {
-    idle = 0; const text = fill(M.message, { big: big(mem.scheme.k) }); note = text; family(); note = '';
+    idle = 0; const s = mem.scheme; if (s.k < 30) { s.k++; grow = 0; remember(); }                  // bringing people doubles it too
+    const now = { big: big(s.k) }, text = fill(M.message, now); note = text; family(); note = ''; reveal();
     let ok = false;
     try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {        // some browsers only allow the old way
       const t = make('textarea'); t.value = text; t.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(t); t.select();
       try { ok = document.execCommand('copy'); } catch (e2) { /* he'll say so */ } t.remove();
     }
-    return say(ok ? M.copied : M.notCopied);
+    return say(ok ? fill(M.copied, now) : M.notCopied);
   }
   /* he said friday */
   function askBack() {
@@ -211,7 +221,7 @@ U.shop = (() => {
   function look() {
     idle = Math.min(idle, 8); const mid = page.scrollTop + page.clientHeight * .62, past = k => { const s = shelf(k); return s && !told[k] && s.offsetTop < mid; };
     if (past('site')) { if (voice.asking) return; told.site = told.family = true; if (!mem.found) { mem.found = true; remember(); say(L.under); } } else if (past('family') && !voice.asking) {
-      told.family = true; if (!mem.scheme && page.scrollTop > 200) say(T.floor, { picks: [L.pitchOpen.money, L.pitchNo], hold: 12 }).then(a => { if (a === 0) invest(); if (a === 1) mutter(bag('refused', D.refused.slice(0, 1))); });
+      told.family = true; if (page.scrollTop > 200) { if (mem.scheme) mutter(fill(M.status, { big: big(mem.scheme.k) })); else say(T.floor, { picks: [M.ask, L.pitchNo], hold: 12 }).then(a => { if (a === 0) explain(); if (a === 1) mutter(D.refused[0]); }); }
     }
   }
   U.modes.shop = {

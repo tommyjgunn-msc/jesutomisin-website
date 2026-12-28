@@ -243,12 +243,12 @@ const U = (() => {
 
   const LOUD = { excited: 1.25, hello: 1.2, love: 1.15, crying: 1.3, shock: 1.35, sad: .85, bored: .86, angry: .78, sulking: .8, suspicious: .9, tight: 1.3, spicy: 1.4 };
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const fill = (text, d = {}) => text.replace(/\{(\w+)\}/g, (_, k) => k === 'mouse' ? (TOUCH ? 'finger' : 'mouse') : k === 'tap' ? (TOUCH ? 'tap' : 'click') : d[k] === undefined ? '' : d[k]);
+  const fill = (text, d = {}) => text.replace(/\{(\w+)\}/g, (_, k) => k === 'mouse' ? (TOUCH ? 'finger' : 'mouse') : k === 'tap' ? (TOUCH ? 'tap' : 'click') : k === 'show' ? bag('show', LINES.shows) : d[k] === undefined ? '' : d[k]);
   /* '[sad] oh. [happy] ok.' is one line with two feelings in it */
   function read(line) {
     const moods = []; let text = '';
     line.split(/(\[[a-z]+\])/).forEach(p => { const m = /^\[([a-z]+)\]$/.exec(p); if (m) moods.push({ at: text.length, mood: m[1] }); else text += !text || text.endsWith(' ') ? p.trimStart() : p; });
-    text = text.trimEnd();
+    text = text.trimEnd(); moods.forEach(m => { m.at = Math.min(m.at, text.length); });           // a line can end on a face. he makes it when he has finished talking
     if (mem.wear.voice === 'accent' && Math.random() < .55 && !/[?…]$|innit/.test(text)) text = text.replace(/[.!]*$/, e => ', innit' + (e || ''));
     return { text, moods };
   }
@@ -289,6 +289,7 @@ const U = (() => {
         if (line[i] === '"') title = !title;
         if (i === line.length || (line[i] === ' ' && !title && /[.?!]"?$/.test(line.slice(from, i)))) { const b = line.slice(from, i), m = b.match(/\[[a-z]+\]/g); before.push(/^\[/.test(b) ? '' : mood); bits.push(b); if (m) mood = m[m.length - 1]; from = i + 1; }
       }
+      if (bits.length > 1 && /^(\[[a-z]+\]\s*)+$/.test(bits[bits.length - 1])) { bits.splice(-2, 2, bits.slice(-2).join(' ')); before.pop(); }     // a face with no words after it stays with the last ones
       const some = (a, b) => (before[a] ? before[a] + ' ' : '') + bits.slice(a, b).join(' '), end = bits.length, out = []; let last = tall(line, asks) <= room ? 0 : end - 1, a = 0;
       while (last > 0 && tall(some(last - 1, end), asks) <= room) last--;
       while (a < last) { let b = a + 1; while (b < last && tall(some(a, b + 1)) <= room) b++; out.push(some(a, b)); a = b; }
@@ -300,7 +301,7 @@ const U = (() => {
       get open() { return !el.hidden; }, get asking() { return !!picks || leads; }, get age() { return U.clock - since; }, get text() { return text; },
       async say(line, o = {}) {
         if (res) finish('cut');
-        const all = [].concat(line), list = all.flatMap((l, i) => { const end = i === all.length - 1, p = parts(l, end && o.picks); return p.map((s, k) => [s, k < p.length - 1 ? { hold: .7 + s.length * .02 } : end ? o : { hold: o.gap }]); });
+        const all = [].concat(line).map(l => fill(l)), list = all.flatMap((l, i) => { const end = i === all.length - 1, p = parts(l, end && o.picks); return p.map((s, k) => [s, k < p.length - 1 ? { hold: .7 + s.length * .02 } : end ? o : { hold: o.gap }]); });
         leads = !!o.picks && list.length > 1; const mine = v.turn = {};
         for (let i = 0; i < list.length; i++) { const r = await one(...list[i]); if (r === 'cut' || i === list.length - 1) { if (v.turn === mine) leads = false; return r; } }
       },

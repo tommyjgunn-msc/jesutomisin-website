@@ -9,6 +9,7 @@
      {title} {mins}  a story or essay, and how long it takes to read
      {place}   where the visitor seems to be       {frac} {price} {score} {big}  fractions
      {thing}   one of his things                   {bug} {right}  his answer, and the right one
+     {show}    something on television             {tap} {mouse}  "tap" and "finger" on a phone, "click" and "mouse" on a computer
      {ask} {left} {fake} {owes}  what he wants, what you'd have after that, what he says you have, what he owes you
      {n} {kept} {all} {you} {him} {secs}  numbers
 
@@ -27,6 +28,8 @@ const LINES = {
     'a new novel about vitamins and explosions.', 'finding the perfect word.', 'too many things, all at once, all the time.', 'having more time to read.',
     'understanding silence.', 'a short story.', 'actioning therapy.', 'cleaning his house.', 'changing something on this website.',
   ],
+  /* {show}: what gunn watches on television */
+  shows: ['glee', 'pluribus', 'severance', 'ted lasso', 'shrinking', 'how i met your mother', 'friends', 'seinfeld', 'brooklyn nine-nine'],
 
   /* ---------------- the empty page ---------------- */
 
@@ -43,38 +46,38 @@ const LINES = {
     'going mad': 'dizzy', 'teaching, poorly': 'shrug', 'doing pretty good these days': 'proud', 'who he is.': 'shrug', 'observing': 'suspicious',
   },
 
-  firstBug: "[hungry] that's food. i can't see it properly. tap it for me ?",
-  seesBug: ['[hungry] there\'s another one.', '[excited] food !', '[hungry] please.', '[hungry] that one looks sweet.'],
+  firstBug: "[hungry] that looks like some good food. i can't see it properly. tap it for me ?",
+  seesBug: ['[hungry] there\'s another one.', '[excited] feed me! feed me !', '[hungry] please. i will collapse', '[hungry] that one looks good, damn.'],
   fed: [
     "[munch] thank you. i hadn't eaten today.",
     "[munch] he was supposed to feed me, but he's {status}.",
-    '[happy] that one was sweet.',
+    '[happy] that one was yummy.',
     '[munch] it was still talking.',
     "[love] you're my favourite visitor.",
-    "[proud] that's {n} you've given me. i'm counting.",
-    '[munch] you chose a good one.',
+    "[proud] that's {n} you've fed me. i'm counting.",
+    '[munch] that was a good one.',
   ],
-  missedBug: ['[sad] that was my breakfast.', "[sad] it flew past your face. you didn't do anything.", '[sulking] there goes my lunch.'],
+  missedBug: ['[sad] bro. that was my breakfast.', '[sad] it flew past you and you were just looking.', '[sulking] there goes my lunch.'],
   gotItMyself: '[smug] i got that one by myself.',
   licked: ['[suspicious] that was the sky.', "[sad] you made me lick the sky. it's cold.", '[bored] the bug is the one that is moving.'],
 
-  poked: ['[tight] that tickles.', "[suspicious] we've only just met.", "[happy] that's my belly.", '[proud] i\'m soft, abi ?', "[sulking] i'm not a button.", '[love] do it again.'],
+  poked: ['[tight] that tickles.', "[suspicious] we've only just met. catch me lunch first.", "[happy] that's my stomach.", '[proud] i\'m soft, abi ?', "[sulking] i'm not a button.", '[love] do it again, wink wink.'],
   pokedTooMuch: "[dizzy] ok. ok. that's enough.",
   sky: ["[bored] there's nothing there.", "[shrug] that's just the sky.", '[suspicious] what are you looking for ?'],
   scrolled: "[shrug] there's nothing down there. it's only me.",
   wokeUp: "[nervous] i wasn't sleeping.",
-  leaving: "[shock] you're going ? [pleading] you haven't read anything yet.",
+  leaving: "[shock] you're going ? [pleading] but you haven't read anything yet nw.",
   tabAway: ['gunn is waiting for you', 'please come back', "gunn's family is in debt"],
 
   /* if they touch the plug. after the last one he pulls it out */
-  plug: ["[nervous] don't touch that. that's the plug.", "[suspicious] i said don't touch it. it's holding the whole pond.", '[bored] ok. fine. you want to see water ? come and see water.'],
+  plug: ["[nervous] don't touch that. that's the plug.", "[suspicious] i said don't touch it. it's holding back the whole pond.", '[bored] ok. fine. you want water ? here. water.'],
 
   ask: '[excited] do you want to play a game ?',
   askYesNo: ['yes', 'no'],
   askIgnored: '[bored] i asked if you want to play a game.',
   askAgain: ['[pleading] what about now ?', '[excited] do you want to play a game now ?', '[sulking] it\'s only a small game.'],
   yes: '[excited] ok !',
-  no: ['[sad] oh. ok.', "[bored] ok. i'll ask again.", '[sulking] fine. i didn\'t even want to play.'],
+  no: ['[sad] oh. ok.', "[bored] ok. i'll ask again.", "[sulking] tsw. i didn't even want to play with you sef."],
 
   /* ---------------- the games ---------------- */
 
@@ -85,77 +88,77 @@ const LINES = {
     cross: 'crossword',
   },
   welcome: "[proud] pick one. i'm good at all of them.",
-  pickAnother: ['[normal] pick another one.', "[smug] pick one that you're good at, this time.", '[happy] which one now ?'],
+  pickAnother: ['[normal] pick another one.', "[smug] pick one that you're good at this time.", '[happy] which one now ?'],
   leave: 'leave the pond', back: 'back', stop: 'stop',
   again: 'another round', another: 'another game', shop: 'the shop',
-  youWin: ["[sulking] ok. you're smarter at that one.", '[suspicious] fine. that one is yours.', '[bored] well done. i let you.'],
-  heWins: ["[proud] so i'm smarter. i've always known.", "[smug] don't feel bad. i'm a very smart frog.", '[proud] another one for me.'],
-  nobodyWins: "[shrug] so we're the same.",
+  youWin: ["[sulking] ok. you're smart small.", '[suspicious] fine. you win.', '[bored] i let you win sha.'],
+  heWins: ["[proud] i've always known that i'm very smart.", "[smug] don't feel bad. i'm a very smart frog.", '[proud] another one for me.'],
+  nobodyWins: "[shrug] so we're both daft.",
   so: ['[normal] so. another round ?', "[smug] anyway. do you want to lose again ?", '[happy] where were we ? another one ?'],      // after he has stopped to sell you something
   /* only once you've beaten him at all four */
-  verdict: "[shock] so you're smarter than me at everything ? [crying] congratulations. you're smarter than a frog. [bored] tell your family.",
-  stopped: "[bored] you're stopping ? ok. i'll say you were busy.",
+  verdict: "[shock] so you won at everything ? [crying] congratulations. you're smarter than a frog. [bored] should we call bella hadid?",
+  stopped: ["[bored] you're stopping ? ok. i'll say you were busy.", '[smug] quitter!'],
 
   /* ---------------- closing time. he decides how many rounds you get. it's different every time, and he doesn't tell you ----------------
      any: whenever. you: only if you're winning. him: only if he is */
   closing: {
     any: [
-      "[bored] ok. that's enough. i'm closing.",
-      "[yawn] i'm tired. [normal] the game is finished. don't ask me who won.",
+      "[bored] ok. that's enough. i'm ending this.",
+      "[yawn] i'm tired. [normal] i'm not playing again. i don't care who won.",
       "[shock] look at the time. [normal] i don't have a clock. but look at it.",
       "[nervous] my mother is calling me. [normal] let's wait in the shop.",
       '[normal] this game is closed for public holiday. [happy] the shop is open.',
       "[thinking] you've been playing for {n}. [pleading] you could have read something.",
     ],
-    you: ["[suspicious] you're getting too good at this. so it's closed.", "[sulking] i don't want to play this one anymore. [normal] no reason."],
-    him: ["[proud] i've decided that we should stop while i'm winning.", "[smug] i don't want to disgrace you. let's go to the shop."],
+    you: ["[suspicious] you're getting too good at this. i don't want to play again.", "[sulking] i don't want to play this one anymore. [normal] no reason."],
+    him: ["[proud] i've decided that i should quit while i'm ahead.", "[smug] i don't want to disgrace you. let's go to the shop."],
   },
   /* and then what he says when you get to the shop. he has picked something for you to read */
   sent: ["[happy] so, while we're here. it's called {title}. {hook}", "[proud] i've picked one for you. it's {title}. it only takes {mins}.", '[pleading] the game will open again. but first, {title}. {hook}'],
-  sentNo: ['[sulking] ok. so you only came for the games.', '[sad] i picked it specially.', "[bored] ok. look at the other ones. i'm not going anywhere."],
+  sentNo: ['[sulking] ok. so you only came for the games.', '[sad] i picked it especially for you.', "[bored] ok. look at the other ones. i'm not going anywhere."],
 
   /* ---------------- vulgar fractions ---------------- */
 
   fractions: {
     intro: [
       '[normal] these are my things. [sad] i borrowed money from some bugs, and now they\'re coming to carry my things away.',
-      "[smug] {tap} on a bug and i'll eat it. if i eat it, i don't owe it anything. [happy] save 5/8 of my things and you win.",
+      "[smug] {tap} on a bug and i'll eat it. if i eat it, i don't owe it any money. [happy] save 5/8 of my things and you win.",
     ],
     introAgain: "[nervous] they're back. these are my cousin's things, so please.",
     label: 'my things',
     firstHit: '[smug] good. i owed that one {frac}. you can have it.',
     hit: [
-      '[munch] that one was a lawyer.', '[munch] he was asking about my mother.', "[smug] that's one less person to call me.",
+      '[munch] that one was a lawyer.', '[munch] he was asking about my mother.', "[smug] that's one less bug calling me.",
       '[happy] good. who is next ?', '[munch] that one had a receipt. i ate the receipt.', "[smug] i'll pay you tomorrow. oh, sorry. there's no tomorrow.",
       '[munch] she had a family. [happy] they were delicious too.',
     ],
     saved: ['[love] my {thing} !', '[happy] thank you. put my {thing} down gently.', '[love] you saved my {thing}.'],
     streak: ["[shock] you don't mean it.", '[suspicious] have you played this before ?', '[tight] please slow down. i have to swallow.'],
     miss: [
-      '[bored] that was just air. you made me lick the air.', "[bored] you missed. {tap} where the bug is going to be.",
+      '[bored] air ball!', "[bored] you missed. {tap} where the bug is going to be.",
       '[suspicious] the bug was right there. i was looking at it.', '[suspicious] are you okay ?', "[normal] is it your {mouse} ? you can tell me if it's your {mouse}.",
     ],
     missStreak: ['[angry] please respect yourself and drop the {mouse}.', "[sulking] that's {n} in a row.", '[bored] the bugs are not even running from you anymore.'],
     lick: ['[shock] why did you make me lick my {thing} ?', "[suspicious] that's my {thing}. i don't eat my {thing}."],
     spam: '[angry] one at a time. i have one tongue.',
-    idle: ["[pleading] they're taking my things !", '[bored] you said yes. i was here when you said yes.', "[nervous] it's the small ones that are moving."],
+    idle: ["[pleading] they're taking my things !", '[bored] i was here when you said yes to helping me.', "[nervous] it's the small ones that are moving."],
     notMe: "[sulking] don't {tap} on me. {tap} on the bugs.",
     things: { chair: 'chair', tv: 'television', fan: 'fan', gen: 'generator', photo: "mother's picture", clock: 'clock', calendar: 'calendar', certificate: 'certificate' },
     lost: {
-      chair: '[sad] that was my chair. where will visitors sit ?',
-      tv: '[crying] not the television. i was watching it.',
-      fan: '[sad] they took the fan. do you know how hot it is ?',
+      chair: '[sad] that was my chair. where will my visitors sit ?',
+      tv: '[crying] not the television. i was going to watch {show}.',
+      fan: '[sad] they took my fan. do you know how hot it is ?',
       gen: "[shock] the generator ! i haven't finished paying for it.",
       photo: "[crying] that's my mother !",
       clock: '[nervous] they took the clock. what time is it ?',
-      calendar: "[shrug] they can have the calendar. it's last year's.",
-      certificate: '[angry] that was my certificate. now nobody will believe me.',
+      calendar: "[shrug] i mean i don't use a physical calendar anymore.",
+      certificate: '[angry] that was my certificate. now nobody will believe that i finished school.',
     },
     /* each time you win, there are more of them the next time */
-    more: ["[nervous] they're back. there are more of them.", "[shock] they've told their cousins.", '[nervous] why are they running ?', "[crying] that's the whole church.", "[bored] they've stopped knocking.", '[dizzy] i owe all of these people ?'],
+    more: ["[nervous] they're back. there are more of them.", "[shock] they've told their cousins.", '[nervous] why are they running ?', "[crying] that's the whole church.", "[bored] they've stopped knocking.", '[dizzy] how do i owe all of these people ?'],
     cousin: "[happy] my cousin brought another {thing}. [nervous] i didn't tell him about the bugs.",
     aunty: '[love] the blue one is my aunty. [nervous] please don\'t touch her.',
-    ateAunty: ['[shock] that was my aunty !', '[crying] aunty ! [munch] aunty.', '[nervous] nobody is going to hear about this.'],
+    ateAunty: ['[shock] that was my aunty !', '[crying] aunty ! [munch] aunty.', '[nervous] apostle can NOT hear about this.'],
     end: {
       all: "[shock] you kept everything ? [suspicious] you don't mean it.",
       most: '[happy] {kept}/{all}. i can live with that.',
@@ -179,7 +182,7 @@ const LINES = {
     intro: "[proud] i'll ask, and we'll both answer, so it's fair.",
     introAway: "[thinking] i've never been to {place}. [proud] but how different can it be ? we'll both answer, so it's fair.",
     question: 'question',
-    water: '[nervous] the pond is coming up. answer before it reaches.',
+    water: '[nervous] the pond is coming up. answer fast.',
     more: ["[smug] ok. now i'll ask you the hard ones.", '[proud] five more. i wrote these ones myself.', "[suspicious] five more. don't search for them.", '[thinking] five more. [smug] i already know what i\'m going to say.'],
     drowned: ['[shrug] the paper is wet. it was {right}.', '[bored] you were still thinking. it was {right}.', "[sad] now nobody can read it. it was {right}."],
     locks: ["[smug] easy. {bug}.", "[smug] {bug}. i didn't even have to think.", '[proud] {bug}. next.', "[thinking] hm. [smug] {bug}.", '[smug] everybody knows this one. {bug}.'],
@@ -188,7 +191,7 @@ const LINES = {
     bothRight: ['[proud] we both got it. i got it first.', '[happy] you see ? sometimes you listen.'],
     heRight: ['[excited] i got it ! did you see ? i got it !', '[smug] {bug}. i told you.'],
     bothWrong: ['[shrug] it was "{right}". nobody could have known that.', '[bored] {right}. ok. so we both failed.'],
-    end: { you: '[suspicious] {you} to {him}. [sulking] you searched for it.', him: '[proud] {him} to {you}. i said a bug every time, and i still beat you.', same: '[proud] {you} each. and i only ever said bugs.' },   // out of five
+    end: { you: '[suspicious] {you} to {him}. [sulking] you googled. or asked AI.', him: '[proud] {him} to {you}. i said a bug every time, and i still beat you.', same: '[proud] {you} each. and i only ever said bugs.' },   // out of five
   },
 
   /* ---------------- word search ---------------- */
@@ -197,10 +200,10 @@ const LINES = {
     intro: "[normal] find the words on that list. [smug] i'll be looking for my own words.",
     found: ["[happy] good. that's {frac}.", '[suspicious] i saw that one already.', '[normal] ok. next one.', '[proud] i was looking at it the whole time.'],
     ate: ['[munch] {bug}. found it. i ate it.', '[excited] {bug} ! [munch] thank you.', '[munch] there was a {bug} in there. there isn\'t anymore.'],
-    wrong: ["[shrug] that's not a word. i've read a lot of words.", '[suspicious] what is "{n}" ?'],
+    wrong: ["[shrug] that's not a word and i've read a lot of words.", '[suspicious] what is "{n}" ?'],
     hint: "[nervous] i'm not supposed to tell you, but look at the {n} that's shaking.",
     heFinished: "[excited] i've found all of mine ! [smug] you can take your time.",
-    end: "[proud] that's all of them. you've now read {n} words of {title}. [pleading] you may as well read the rest.",
+    end: "[proud] that's all of them. you've now read {n} words of {title}. [pleading] you may as well read the actual thing.",
     endPlain: ["[proud] that's all of them.", '[happy] all of them ? [suspicious] ok.', '[normal] good. that paper is finished.'],
     more: ["[smug] that one was for children. here's a proper one.", '[proud] i wrote this one myself. some of them are backwards.', "[normal] here's another one. [hungry] i haven't eaten."],
     vowels: "[munch] i ate the vowels on your list. [smug] you don't need them.",
@@ -219,7 +222,7 @@ const LINES = {
     hint: ['[thinking] {n} letters. [smug] try {bug}.', '[smug] {n} letters ? that\'s {bug}.', "[thinking] have you tried {bug} ?"],
     end: ["[suspicious] so that's him. [happy] now you know him better than his students.", "[proud] finished. [nervous] don't show him this.", '[shock] you finished it ? [suspicious] in pen ?'],
     more: ["[smug] i've made the next one harder. i did it with my eyes closed.", '[proud] this one is longer. so am i.', "[normal] here's another one. [suspicious] i know all the answers."],
-    water: '[nervous] the pond is coming up. write faster.',
+    water: '[nervous] the pond is rising. write faster.',
     helps: ["[happy] i've done one for you. it's {bug}.", '[proud] that space was empty, so i put {bug}.', "[smug] {bug}. you're welcome."],
     letter: ["[nervous] it has {l} in it. you didn't hear it from me.", "[bored] ok. {l}. i've put it there for you.", '[suspicious] {l}. [normal] i was going to say that.'],
     drowned: '[shrug] the paper is wet. nobody can read it now. [proud] so i win.',
@@ -229,38 +232,49 @@ const LINES = {
 
   store: {
     open: '[happy] this is the shop. you have {score}. buy me something.',
-    poor: "[sad] this is the shop. you have {score}. you can still look.",
+    poor: "[sad] this is the shop. you have {score} so you're broke but you can still look.",
     cant: "[bored] it's {price}. you have {score}. this is why they teach fractions.",
     done: 'leave the shop',
-    boughtNothing: ['[sulking] ok. so you only came to look.', "[bored] you didn't buy anything. i'm not saying anything. i'm just saying."],
+    boughtNothing: ['[sulking] ok. so you only came to look.', "[bored] you didn't buy anything. do you need money ?"],
     putOn: ['[proud] how do i look ?', '[happy] better.', '[smug] i know.'],
     tookOff: ['[sad] ok.', '[bored] it was itching me anyway.', '[sulking] i liked that one.'],
     locked: '[shrug] that one is for {n}. come back then.',
     buy: 'buy for', back: 'back on {n}', wear: 'wear', off: 'take off', kept: 'he has it', from: 'from', reads: 'free. it only costs you time', hour: 'of an hour',
     fiction: 'short fiction', essays: 'essays', more: '{n} more', ebook: 'the ebook', want: 'what do you want ?',
     shelves: { you: 'for you', frog: 'for the frog', family: "for the frog's family", site: 'a normal website' },
-    floor: "[suspicious] you've come all the way down here. [greedy] do you want to help my family ?",      /* when they get to the bottom */
+    floor: "[suspicious] you've come all the way down here. [greedy] there are two slots left. do you want to double your money ?",      /* when they get to the bottom */
   },
 
-  /* ---------------- his business ---------------- */
+  /* ---------------- his business. it's a ponzi ---------------- */
 
   scheme: {
-    name: 'a business',
-    note: "it's bugs. you give me 1/2 and i double it. you can take it out any time you like",
-    give: 'give him 1/2', take: 'take it out', bring: 'bring two people',
-    small: '{big} is the same as {price}.',
+    name: 'double your money',
+    note: "you give me 1/2 and i double it. take it out any time you like. it's not a pyramid. it's a family tree",     /* the picture next to it is a pyramid */
+    give: 'give him 1/2', ask: 'how ?', take: 'take it out', bring: 'bring two people',
+    /* if they ask him how */
+    how: [
+      '[happy] you give me 1/2, and i buy bugs with it. bugs have a lot of children, so your money doubles.',
+      '[nervous] i ate the bugs. [normal] so now you bring two people, and i pay you with their money. [happy] then they bring two people. everybody eats.',
+      "[suspicious] who said ponzi ? in a ponzi, the man runs away. [proud] i'm a frog. i can't run.",
+    ],
+    small: 'small print: {big} is the same as {price}',
     poor: "[sad] you don't have 1/2. go and play something. i'll wait here.",
-    in: '[excited] thank you ! look at it. look at it growing.',
+    in: '[excited] thank you ! look at it. look at it growing. [greedy] oya, go and bring two people.',
+    /* when they come back to look at it */
     status: "[proud] you gave me 1/2. now it's {big}. both numbers have doubled.",
+    /* taking it out. he tries three times to stop them */
     sure: "[suspicious] you want to take it out ? it's {big}. that's a bigger number than 1/2. look at it.",
     surePicks: ['leave it', 'i want it back'],
     left: '[love] good. trust the process.',
     paused: "[nervous] we've closed for the holidays. it's only a temporary measure.",
     pausedPicks: ['ok', 'i want it back'],
+    gone: "[crying] it's not here. i used it to pay the person before you. [pleading] bring somebody, and i'll pay you with theirs.",
+    gonePicks: ['bring two people', 'i want it back'],
     shouting: "[crying] ok ! ok. please don't shout.",
     out: "[sulking] here's your {big}. [smug] count it.",
-    message: "gunn the frog has a business. you give him 1/2 and he doubles it. i put mine in today and it's already {big}. join first. when you join, you'll understand.",
-    copied: "[excited] i've copied a message for you. send it to your family.",
+    /* bringing two people. the message is what they send, so it has the address in it */
+    message: "gunn the frog is doubling people's money. i gave him 1/2 and it's already {big}. he says it's not a ponzi. join under me: jesutomisin.vercel.app",
+    copied: "[excited] i've copied a message for you. send it to your family. [greedy] you see ? now it's {big}.",
     notCopied: "[nervous] i can't copy it from here. tell them i said it's growing.",
   },
 
@@ -338,9 +352,9 @@ const LINES = {
       { say: "[crying] my mother has moved into the generator. [pleading] just {ask}. please.", ask: true },
     ],
     give: 'give him {ask}', no: 'no', deny: "i didn't say that",
-    gave: ['[love] God bless you. [greedy] do you have more ?', "[love] i'll pay you back on friday. [normal] don't ask me which friday.", '[crying] nobody has ever done this for me. [normal] ok. thank you.'],
+    gave: ['[love] God bless you. [greedy] do you have more ?', "[love] i'll pay you back on friday. [normal]", '[crying] nobody has ever done this for me. [normal] thank you.'],
     refused: ["[sad] ok. i'll tell them you said no.", '[suspicious] so you have {score}, and you have no heart.', '[sulking] ok. i was only asking.'],
-    denied: ['[normal] ok. [suspicious] but you said it.', "[suspicious] it's written down. [normal] i can't find it now.", '[sulking] so i\'m a liar.'],
+    denied: ['[normal] ok. [suspicious] but you said it.', "[suspicious] it's written down. [normal] i can't find it now.", "[sulking] so i'm a liar?"],
     /* in the shop, once he has borrowed from you. on fridays he really does pay */
     owes: 'what gunn owes you', askBack: 'ask for it back',
     excuses: ['[nervous] friday. i said friday.', '[normal] which money ?', "[happy] i've invested it for you. [normal] it's bugs.", '[sad] i gave it to my sister. she has four thousand children.', "[suspicious] who told you ?", '[normal] the person who has it has travelled.'],

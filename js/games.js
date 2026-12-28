@@ -16,7 +16,7 @@ U.games = (() => {
     const my = enter('menu'); snd.start(); hud(null); await U.closePage(); if (gone(my)) return;
     if (game) { await place.fill(); return gone(my) ? 0 : GAMES[game](); }
     const list = names(); hudMenu();
-    await place.fill(side => { if (!gone(my)) list.up(side); }); if (gone(my)) return;
+    await place.fill(side => { if (!gone(my)) list.up(side); }); if (gone(my) || U.mode !== 'menu') return;          // or they've gone to the shop while it was filling up
     list.up(-1); list.up(1); idle = 0; toKeys(list.ul); say(L.welcome);
   }
   const tally = () => ['you / gunn', stack(mem.tally.you, mem.tally.him)];
@@ -98,9 +98,9 @@ U.games = (() => {
       }
     });
   }
-  function hudMenu() { hud({ bare: true, stop: () => U.goHome().then(there => { if (there) say(L.stopped); }), stopText: L.leave, more: [[L.shop, async () => { const now = U.run, parting = await U.shop.visit(); if (!gone(now)) menu(false, parting); }]] }); }
+  function hudMenu() { hud({ bare: true, stop: () => U.goHome().then(there => { if (there) say(bag('stopped', L.stopped)); }), stopText: L.leave, more: [[L.shop, async () => { const now = U.run, parting = await U.shop.visit(); if (!gone(now)) menu(false, parting); }]] }); }
   async function menu(first, parting) {
-    const my = enter('menu'); hudMenu(); if (!await clear(my, false)) return;
+    const my = enter('menu'); hudMenu(); if (!await clear(my, false) || U.mode !== 'menu') return;
     const list = names(); list.up(-1); list.up(1); idle = 0; toKeys(list.ul);
     say(parting || (first ? L.welcome : next('another', L.pickAnother)));
   }
