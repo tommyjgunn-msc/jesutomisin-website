@@ -97,7 +97,7 @@ U.games = (() => {
   }
   U.modes.menu = {
     tick(dt) { if (voice.open || U.pitch.busy || page.hidden || pond.moving) { idle = Math.min(idle, 2); return; } if ((idle += dt) > 8) { idle = 0; U.pitch.due() ? U.pitch.money() : U.pitch.go(); } },
-    size() { if (!page.hidden) lay(); },
+    fonts: true, size() { if (!page.hidden) lay(); },
     /* what the water does with them */
     behind(c) {
       if (page.hidden) return; const s = place.now, t = CALM ? 0 : U.clock;
@@ -399,7 +399,7 @@ U.games = (() => {
     return new Promise(res => { S.done = res; });
   }
   function fitWords() {
-    const { W, P } = U, wide = W >= 640, gap = parseFloat(getComputedStyle($('.in', page)).paddingTop), room = page.clientHeight - gap - 8 * P - (wide ? 12 : $('.side', page).offsetHeight + 8), across = wide ? W - 88 - 250 : W - 28;
+    const { W, P } = U, wide = W >= 640, gap = parseFloat(getComputedStyle($('.in', page)).paddingTop), room = page.clientHeight - gap - (wide ? 8 * P + 12 : 15 * P + $('.side', page).offsetHeight + 8), across = wide ? W - 88 - 250 : W - 28;
     page.style.setProperty('--cell', Math.floor(clamp(Math.min(room, across) / S.n, 19, U.P > 4 ? 60 : 48)) + 'px');
   }
   function cellAt(e, loose) {
@@ -451,7 +451,7 @@ U.games = (() => {
     });
   }
   U.modes.words = {
-    size() { if (S.grid && S.grid.isConnected) fitWords(); },
+    fonts: true, size() { if (S.grid && S.grid.isConnected) fitWords(); },
     tick(dt) {
       if (page.hidden || S.over || !S.grid || !S.grid.isConnected) return;
       shut.t += dt; if (tired() && !tongue.on && !S.down) { S.over = true; return S.done('tired'); }
@@ -573,7 +573,7 @@ U.games = (() => {
     const now = Z.put; wait(.05).then(() => { if (Z.now === p && Z.put === now) pickClue(Z.put.find(p => !p.done)); });
   }
   U.modes.cross = {
-    size() { if (Z.grid && Z.grid.isConnected) fitCross(); },
+    fonts: true, size() { if (Z.grid && Z.grid.isConnected) fitCross(); },
     tick(dt) {
       if (page.hidden || Z.over || !Z.now || !Z.grid.isConnected) return;
       shut.t += dt; if (tired() && !tongue.on) { Z.over = true; return Z.done('tired'); }

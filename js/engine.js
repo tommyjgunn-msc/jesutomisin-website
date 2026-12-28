@@ -67,7 +67,7 @@ const U = (() => {
     document.documentElement.style.setProperty('--p', P + 'px');
     sky.style.height = H + 'px'; gooOld = true;
     U.place.size();
-    if (!gunn.hop) sit();
+    if (!gunn.hop) { if (U.pond.moving && !U.pond.wet) [gunn.x, gunn.y] = [middle(), stand()]; else sit(); }      // while he's busy with the plug he's in the middle
     fitPage(); showHud();
     const m = U.modes[U.mode]; if (m && m.size) m.size();
   }
@@ -243,7 +243,7 @@ const U = (() => {
     const who = gunn, el = make('div', 'say'), words = make('div', 'words'), halo = make('p', 'halo'), ink = make('p', 'ink'), picksEl = make('div', 'picks'), said = make('div', 'said');
     said.setAttribute('role', 'status'); words.setAttribute('aria-hidden', 'true');
     words.append(halo, ink); el.append(words, picksEl); el.hidden = true; sky.append(el, said);
-    let text = '', moods = [], n = 0, hold = 0, picks = null, res = null, since = 0;
+    let text = '', moods = [], n = 0, hold = 0, picks = null, res = null, since = 0, leads = false;            // leads: there's a question at the end of this
     const place = () => !U.pond.wet
       ? { x: X(gunn.x + 36), y: Y(gunn.y + headroom() - 2) }
       : { x: U.W / 2, y: Y(seat() + (U.pond.swim ? 6 : 11)), wet: true };
@@ -265,15 +265,32 @@ const U = (() => {
       el.hidden = false; show(); mood(); v.put();
       return new Promise(r => { res = r; });
     };
+    /* on the water he talks underneath himself. if there isn't room there for all of it he says it in parts, a sentence or two at a time, so he's never behind his own words */
+    function parts(line, asks) {
+      const at = place(), room = U.H - at.y - U.P, shut = el.hidden; if (!at.wet) return [line];
+      const tall = (s, last) => { ink.textContent = s.replace(/\[[a-z]+\] */g, ''); halo.textContent = ''; picksEl.hidden = !last; return el.offsetHeight; };
+      picksEl.replaceChildren(...(asks || []).map(p => make('span', 'lnk', p.t || p))); el.classList.add('wet'); el.hidden = false;
+      const bits = [], before = []; let from = 0, title = false, mood = '';
+      for (let i = 0; i <= line.length; i++) {                                              // sentences, but not the ones inside a title: "tomorrow bless you, mr. noname"
+        if (line[i] === '"') title = !title;
+        if (i === line.length || (line[i] === ' ' && !title && /[.?!]"?$/.test(line.slice(from, i)))) { const b = line.slice(from, i), m = b.match(/\[[a-z]+\]/g); before.push(/^\[/.test(b) ? '' : mood); bits.push(b); if (m) mood = m[m.length - 1]; from = i + 1; }
+      }
+      const some = (a, b) => (before[a] ? before[a] + ' ' : '') + bits.slice(a, b).join(' '), end = bits.length, out = []; let last = tall(line, asks) <= room ? 0 : end - 1, a = 0;
+      while (last > 0 && tall(some(last - 1, end), asks) <= room) last--;
+      while (a < last) { let b = a + 1; while (b < last && tall(some(a, b + 1)) <= room) b++; out.push(some(a, b)); a = b; }
+      out.push(last ? some(last, end) : line); el.hidden = shut; return out;
+    }
     words.onclick = () => { if (n < text.length) n = text.length; else if (!picks) finish('late'); };   // tap his words to hurry him
     const v = {
       el, who,
-      get open() { return !el.hidden; }, get asking() { return !!picks; }, get age() { return U.clock - since; }, get text() { return text; },
+      get open() { return !el.hidden; }, get asking() { return !!picks || leads; }, get age() { return U.clock - since; }, get text() { return text; },
       async say(line, o = {}) {
-        if (!Array.isArray(line)) return one(line, o);
-        for (let i = 0; i < line.length; i++) { const r = await one(line[i], i < line.length - 1 ? { hold: o.gap } : o); if (r === 'cut' || i === line.length - 1) return r; }
+        if (res) finish('cut');
+        const all = [].concat(line), list = all.flatMap((l, i) => { const end = i === all.length - 1, p = parts(l, end && o.picks); return p.map((s, k) => [s, k < p.length - 1 ? { hold: .7 + s.length * .02 } : end ? o : { hold: o.gap }]); });
+        leads = !!o.picks && list.length > 1; const mine = v.turn = {};
+        for (let i = 0; i < list.length; i++) { const r = await one(...list[i]); if (r === 'cut' || i === list.length - 1) { if (v.turn === mine) leads = false; return r; } }
       },
-      hush() { finish('cut'); },
+      parts, hush() { finish('cut'); },
       put() {
         const at = place(), P = U.P;
         el.classList.toggle('wet', !!at.wet);
@@ -463,7 +480,7 @@ const U = (() => {
     let g = gridToCanvas(ICONS[id] || HOUSE[id]);
     if (o.flat) { const c = g.getContext('2d'); c.globalCompositeOperation = 'source-in'; c.fillStyle = o.flat; c.fillRect(0, 0, g.width, g.height); }
     if (o.edge) { const e = paperEdge('icon-' + id, g); g = make('canvas'); g.width = e.width; g.height = e.height; g.getContext('2d').drawImage(e, 0, 0); }
-    g.className = 'icon'; g.style.width = g.width * U.P + 'px'; g.setAttribute('aria-hidden', 'true'); return g;
+    g.className = 'icon'; g.style.width = `calc(var(--p) * ${g.width})`; g.setAttribute('aria-hidden', 'true'); return g;
   }
 
   /* ------------------------------------------------------------------ what's in front of the pond: nothing, a sheet of paper, or the shop */
@@ -521,7 +538,14 @@ const U = (() => {
   }
   /* where the writing and the paper are, so the ripples can go round them */
   function measure() { written = counts.hidden ? [] : ['.left', '.right:not([hidden])'].map(q => $(q, counts)).filter(Boolean).map(e => { const r = e.getBoundingClientRect(); return Object.assign([cellX(r.left) - 2, cellY(r.top) - 1, cellX(r.right) + 2, cellY(r.bottom) + 1], { p: e }); }); }
-  if (document.fonts) document.fonts.addEventListener('loadingdone', () => { if (U.C) size(); });      // everything is measured again once the fonts are here
+  /* the lettering comes from google. all of it is sent for at the start, and gunn waits a moment for his before he says hello (frog.js).
+     when it arrives the words change size but the window hasn't, so only what's written is measured again */
+  U.lettered = !document.fonts;
+  if (document.fonts) {
+    const send = () => Promise.all(["400 32px 'Jersey 10'", "400 40px 'Zen Antique'", "500 18px 'Zen Old Mincho'", "700 18px 'Zen Old Mincho'"].map(f => document.fonts.load(f))).then(all => { if (all[0].length) U.lettered = true; }, () => {});
+    const sheet = $('link[href*="fonts.googleapis"][onload]'); if (sheet) sheet.addEventListener('load', send); send();
+    document.fonts.addEventListener('loadingdone', () => { if (!U.C) return; measure(); const m = U.modes[U.mode]; if (m && m.fonts) m.size(); });
+  }
   const writing = () => written.concat(voice.open && voice.box ? [voice.box] : [], cover && !page.hidden ? [cover] : []);
 
   return Object.assign(U, {

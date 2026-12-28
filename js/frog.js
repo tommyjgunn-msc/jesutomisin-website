@@ -107,7 +107,7 @@
       if (home.asleep) { if (home.still < 1) { home.asleep = false; gunn.rest = 'normal'; feel(gunn, 'shock', .5); wait(.4).then(() => mutter(L.wokeUp)); } else return; }
       if (!fly && !tongue.on && home.t >= home.bug && home.greeted) sendFly();
       if (voice.open || tongue.on || gunn.hop || U.pitch.busy) return;
-      if (!home.greeted) { if (home.t >= home.greet) greet(); return; }
+      if (!home.greeted) { if (home.t >= (U.lettered ? home.greet : 2.6)) greet(); return; }
       if (fly && !home.pointed && fly.s > 26) { home.pointed = true; say(L.firstBug, { hold: 2.4 }); return; }
       if (fly && !fly.seen && fly.s > 28) { fly.seen = true; if (home.asked && Math.random() < .35) { mutter(bag('sees', L.seesBug)); return; } }
       if (home.t >= home.ask) return void ask();

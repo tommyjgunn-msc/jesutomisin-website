@@ -49,7 +49,7 @@ U.shop = (() => {
     const sec = section('you', 'above'), box = make('div', 'shelf'), books = make('ul', 'books'); sec.append(box); box.append(books);
     BOOKS.forEach(b => {
       const li = make('li'), cover = out('', b.u), img = make('img'), text = make('div'), price = make('p', 'usd', '$'); img.src = b.img; img.alt = ''; img.width = 104; img.height = 148; cover.append(img); cover.tabIndex = -1; cover.setAttribute('aria-hidden', 'true');
-      price.insertAdjacentHTML('beforeend', cents(b.usd)); text.append(out(b.t, b.u), price); if (b.e) { const p = make('p', 'usd ebook'); p.append(out(T.ebook, b.e.u), ' $'); p.insertAdjacentHTML('beforeend', cents(b.e.usd)); text.append(p); } li.append(cover, text); books.append(li);
+      price.insertAdjacentHTML('beforeend', cents(b.usd)); text.append(out(b.t, b.u), price); if (b.e) { const p = make('p', 'usd ebook'), cost = make('span', 'cost', '$'); cost.insertAdjacentHTML('beforeend', cents(b.e.usd)); p.append(out(T.ebook, b.e.u), cost); text.append(p); } li.append(cover, text); books.append(li);
     });
     [[T.fiction, FICTION], [T.essays, ESSAYS]].forEach(([title, list], i) => {
       const part = make('div', 'reads'), top = make('div', 'top'), ul = make('ul'), few = U.small() ? 5 : 99; top.append(make('h3', '', title)); if (!i) top.append(make('p', '', T.reads)); part.append(top, ul); box.append(part);
@@ -186,13 +186,14 @@ U.shop = (() => {
     await U.closePage(); await place.dive(false);
     bought = 0; idle = 0; told = {}; const one = sent ? U.pitch.choose(true) : null, found = mem.found;
     const left = new Promise(r => { leave = r; }); draw(one); hud({ stop: () => leave && leave(), stopText: T.done });
-    if (one) { const li = $('.chosen', page), y = li.offsetTop - page.clientHeight * .4; page.scrollTo({ top: Math.max(0, y), behavior: 'instant' }); } else jump(at, 'instant');
+    if (one) toChosen(); else jump(at, 'instant');
     page.onscroll = look; toKeys(one ? $('.chosen', page) : shelf(at)); greet(at, one);
     await left; leave = null; page.onscroll = null; if (watch) watch.disconnect();
     if (treat) { const t = treat; treat = null; gunn.open = false; t.done(); } else voice.hush();
     await U.closePage(); if (U.mode === 'shop') U.mode = was;
     return mem.found && !found ? L.upAgain : bought || sent ? '' : bag('nothing', T.boughtNothing);
   }
+  const toChosen = () => page.scrollTo({ top: Math.max(0, $('.chosen', page).offsetTop - page.clientHeight * .4), behavior: 'instant' });
   async function greet(at, one) {
     if (one) {
       const a = await say(fill(bag('sent', L.sent), U.pitch.words(one)), { picks: [{ t: L.pitchOpen.story, href: one.u }, L.pitchNo], hold: 1e6 });
@@ -219,7 +220,7 @@ U.shop = (() => {
       if (!treat) return; const m = U.mouthOf(gunn), g = sprite('icon-' + treat.id, ICONS[treat.id]), t = clamp(treat.t, 0, 1), x = lerp(treat.x, m.x - g.width / 2, t), y = lerp(treat.y, m.y - g.height / 2, t) - Math.sin(t * Math.PI) * 26, s = t > .8 ? 1 - (t - .8) * 3 : 1;
       c.drawImage(g, Math.round(x + g.width * (1 - s) / 2), Math.round(y + g.height * (1 - s) / 2), Math.round(g.width * s), Math.round(g.height * s));
     },
-    size() { if (page.hidden || !$('.shop > .in')) return; const top = page.scrollTop; draw(); page.scrollTop = top; },
+    size() { if (page.hidden || !$('.shop > .in')) return; paint(); if (voice.asking && $('.chosen', page)) toChosen(); },
   };
 
   /* straight to the stories, for people who only came to read. index.html#stories does it too */
