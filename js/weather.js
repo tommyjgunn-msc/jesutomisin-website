@@ -1,22 +1,24 @@
-/* The weather where the visitor is, and when it gets dark there. api/sky.js finds out. It never says where "there" is, only what it's like.
-   If it can't find out, the sky is clear and it goes by the visitor's own clock.
+/* The weather. It's whatever the visitor says it is: gunn asks them when he has said hello (frog.js). Until then the sky is clear. It always goes by their own clock.
+   Nothing here knows where anybody is. If they've no idea what it's like, gunn can check, but only if they tell him to. Then api/sky.js finds out, once. It never says where they are, only what it's like there.
    All of it is printed in the same small dots as the sky, and none of it is much lighter or darker than what's behind it, because there are words in front of it.
-   ?weather=rain pretends. It can be clear, some (a few clouds), cloud, fog, drizzle, rain, storm or snow. */
+   ?weather=rain pretends, and then he doesn't ask. It can be clear, hot, some (a few clouds), cloud, fog, drizzle, rain, storm or snow. */
 U.weather = (() => {
   'use strict';
   const { make, clamp, lerp, CALM, Q, pond, place } = U, { DOT, GRAIN, SKIES, sheet, strip, inks, mixed, hash, far, air, back } = place;
 
   /* ------------------------------------------------------------------ what each kind does to the sky. there's never a sun in it
-     sky: the colours at the top and near the bottom, for each time of day. much: how much is left of the light at the bottom.
-     mist: how far the bank and the grass fade into it. dull: how much colour the water loses. clouds, stars, banks (of fog): how many. fall: what falls, and many: how much of it */
+     sky: the colours at the top and near the bottom, for each time of day, and sometimes the colour of the light under them. much: how much is left of that light.
+     mist: how far the bank and the grass fade into it. dull: how much colour the water loses. dry: how yellow the grass is. clouds, stars, banks (of fog): how many. fall: what falls, and many: how much of it */
 
   const GREY = { dawn: ['#a7b1b8', '#d3d1ca'], day: ['#9db0bc', '#d5dad6'], dusk: ['#949dac', '#cbc0b4'], night: ['#15223f', '#283a5b'] };
   const WET = { dawn: ['#909ea9', '#bcc0bf'], day: ['#8a9eac', '#bcc7c9'], dusk: ['#8591a1', '#b3aeaa'], night: ['#101b33', '#1f304a'] };
   const DARK = { dawn: ['#43566a', '#4f6476'], day: ['#3f5469', '#4d6376'], dusk: ['#3a495f', '#535869'], night: ['#0c1527', '#18263d'] };
   const WHITE = { dawn: ['#9fafbb', '#cfd6d9'], day: ['#94a9b9', '#c8d3d9'], dusk: ['#8f9cae', '#c3c2c6'], night: ['#16243f', '#2c4160'] };
+  const HOT = { dawn: ['#9db8c4', '#f3dcae', '#e2733a'], day: ['#8bb2c6', '#f7e1ad', '#f2cf86'], dusk: ['#8a9cb4', '#efc58a', '#cf4426'], night: ['#162448', '#4a3a58', '#9a5f5c'] };
   const MIST = { dawn: ['#b6c0c4', '#dcdcd5'], day: ['#b0bec4', '#dde1dc'], dusk: ['#a6abb3', '#d2c9be'], night: ['#1d2b46', '#34486a'] };
   const KINDS = {
     clear: { stars: 46 },
+    hot: { sky: HOT, much: 1, mist: .12, dull: 0, dry: .34, stars: 30 },
     some: { stars: 20, clouds: 3 },
     cloud: { sky: GREY, much: .4, mist: .12, dull: .12, clouds: 6 },
     fog: { sky: MIST, much: .3, mist: .55, dull: .16, banks: 5 },
@@ -31,10 +33,10 @@ U.weather = (() => {
   /* the colours for one time of day, in this weather */
   function tint(t) {
     const s = SKIES[time = t]; k = KINDS[W.kind]; W.snowy = k.fall === 'snow' ? mixed('#f5f3ec', s.high, t === 'night' ? .4 : .08) : ''; if (!k.sky) return now = s;
-    const [high, low] = k.sky[t], dark = k.dark || t === 'night';
+    const [high, low, glow = mixed(k.sky[t][1], s.glow, .6)] = k.sky[t], dark = k.dark || t === 'night';
     return now = Object.assign({}, s, {
-      high, low, much: s.much * k.much, glow: mixed(low, s.glow, .6), far: mixed(s.far, low, .6), bank: k.dark ? mixed(s.bank, t === 'night' ? '#04070f' : '#141f2e', .62) : mixed(s.bank, low, k.mist), ink: dark ? '#f3ecdc' : place.INK, link: dark ? '#f3ecdc' : '#0f285a',
-      water: s.water.map((c, i) => mixed(c, '#3e4d5a', k.dull * (1 - i * .35))), grass: s.grass.map(c => k.fall === 'rain' ? mixed(c, '#20343c', .16) : mixed(c, low, k.mist * .6)),
+      high, low, glow, much: s.much * k.much, far: mixed(s.far, low, .6), bank: k.dark ? mixed(s.bank, t === 'night' ? '#04070f' : '#141f2e', .62) : mixed(s.bank, low, k.mist), ink: dark ? '#f3ecdc' : place.INK, link: dark ? '#f3ecdc' : '#0f285a',
+      water: s.water.map((c, i) => mixed(c, '#3e4d5a', k.dull * (1 - i * .35))), grass: s.grass.map(c => k.dry ? mixed(c, t === 'night' ? '#4d4336' : '#b8984a', k.dry) : k.fall === 'rain' ? mixed(c, '#20343c', .16) : mixed(c, low, k.mist * .6)),
     });
   }
 
@@ -135,23 +137,36 @@ U.weather = (() => {
     if (lit > 0) { lit = Math.max(0, lit - dt); const u = 1 - lit / 1.5; flash.style.opacity = .2 * (u < .14 ? u / .14 : (1 - (u - .14) / .86) ** 2); }
   }
 
-  /* ------------------------------------------------------------------ finding out. it's kept for half an hour, for the next page they open. the sky changes when the answer comes */
+  /* ------------------------------------------------------------------ finding out. it's kept in this tab for half an hour, so that he doesn't ask again on the next page they open. the sky changes when the answer comes */
 
-  const KEY = 'the-sky', HALF_AN_HOUR = 18e5; let asked = 0;
+  const KEY = 'the-sky', HALF_AN_HOUR = 18e5;
+  W.known = !!KINDS[PRETEND]; W.checked = false;                         // known: he has nothing to ask about. checked: he looked it up
+  const keep = d => { try { sessionStorage.setItem(KEY, JSON.stringify(Object.assign({}, d, { at: Date.now() }))); } catch (e) { /* he forgets */ } };
   function take(d) {
-    /* where they are is a guess, from their connection. if it isn't the same time there as it is on their clock then it's a bad guess, and the clock wins */
-    if (!d || !KINDS[d.kind] || !(Math.abs(d.ahead + new Date().getTimezoneOffset()) <= 90)) return false;
-    W.kind = d.kind; if (!Q.get('hour')) W.sun = { rise: d.rise / 60, set: d.set / 60 }; return true;
+    if (!d || !KINDS[d.kind]) return false;
+    if (d.ahead !== undefined) {                                         // he looked this one up, so it says when it gets dark there too
+      /* where they are is a guess, from their connection. if it isn't the same time there as it is on their clock then it's a bad guess, and the clock wins */
+      if (!(Math.abs(d.ahead + new Date().getTimezoneOffset()) <= 90)) return false;
+      W.checked = true; if (!Q.get('hour')) W.sun = { rise: d.rise / 60, set: d.set / 60 };
+    }
+    W.kind = d.kind; return W.known = true;
   }
-  async function ask() {
-    asked = Date.now(); if (PRETEND || !/^http/.test(location.protocol)) return;
-    try { const was = JSON.parse(sessionStorage.getItem(KEY)); if (was && asked - was.at < HALF_AN_HOUR && take(was)) { asked = was.at; return; } } catch (e) { /* he forgets */ }
-    try { const r = await fetch('/api/sky'); if (r.status !== 200) return; const d = await r.json(); if (take(d)) sessionStorage.setItem(KEY, JSON.stringify(Object.assign(d, { at: asked }))); } catch (e) { /* no weather today */ }
+  if (!W.known) try { const was = JSON.parse(sessionStorage.getItem(KEY)); if (was && Date.now() - was.at < HALF_AN_HOUR) take(was); } catch (e) { /* he forgets */ }
+
+  /* they told him */
+  function told(kind) { const d = { kind }; if (take(d)) keep(d); }
+  /* this is the only thing on the site that uses where somebody is. it needs a yes first, and each yes is for one look. nothing else may call it. gives back what it's like, or '' if he couldn't find out */
+  async function check() {
+    try {
+      const r = await Promise.race([fetch('/api/sky', { cache: 'no-store' }), new Promise((_, no) => setTimeout(no, 7000))]), d = r.status === 200 && await r.json();
+      if (!take(d)) return ''; keep(d); return W.kind;
+    } catch (e) { return ''; }
   }
-  ask();
+  /* and this takes the yes back */
+  function forget() { try { sessionStorage.removeItem(KEY); } catch (e) { /* there was nothing to forget */ } Object.assign(W, { kind: 'clear', sun: { rise: 6, set: 18.5 }, checked: false }); }
 
   return Object.assign(W, {
-    KINDS, tint, size(soft) { stars(); sizeClouds(soft); sizeFall(soft); },
-    tick(dt) { if (Date.now() - asked > HALF_AN_HOUR && !document.hidden) ask(); if (CALM) return; putClouds(dt); tickFall(Math.min(dt, .05)); tickFlash(dt); },
+    KINDS, told, check, forget, tint, size(soft) { stars(); sizeClouds(soft); sizeFall(soft); },
+    tick(dt) { if (CALM) return; putClouds(dt); tickFall(Math.min(dt, .05)); tickFlash(dt); },
   });
 })();

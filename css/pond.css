@@ -60,7 +60,7 @@ a { color: inherit; }
 .say .words p { grid-area: 1 / 1; font: inherit; text-wrap: pretty; }
 .say .words i { visibility: hidden; font-style: normal; }
 .say .picks { display: flex; flex-wrap: wrap; gap: 0 26px; margin-top: 7px; }
-.say .picks.wait { visibility: hidden; }
+.say .picks.wait { visibility: hidden; } .say .picks.many { column-gap: clamp(18px, 5.4vw, 26px); }          /* four answers fit on one line on nearly every phone */
 .say .lnk { min-height: 40px; display: inline-flex; align-items: center; color: var(--sky-link); text-decoration-thickness: 3px; text-underline-offset: 4px; }
 .say .lnk:hover { text-decoration-thickness: 6px; }
 .say.wet { color: var(--paper); text-align: center; max-width: min(36rem, calc(100vw - 24px)); } .say.wet .words { text-wrap: balance; }
@@ -186,9 +186,9 @@ a { color: inherit; }
 .office { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 0 40px; padding: 36px 40px 12px; }
 .office figure { align-self: start; background: #fbf8ef; border: 14px solid #1a2440; padding: 16px; } .office img { display: block; width: 100%; height: auto; }
 .office h2 { font: 700 2.7rem/1 var(--title); margin-bottom: 14px; } .office p { margin-bottom: 12px; } .office h3 { font: 700 1.125rem/1.35 var(--text); margin-bottom: 4px; }
-.office a, #never-mind { color: var(--blue); text-underline-offset: .2em; text-decoration-thickness: 1.5px; } .office a:hover { text-decoration-thickness: 3px; }
+.office a, #never-mind, #forget { color: var(--blue); text-underline-offset: .2em; text-decoration-thickness: 1.5px; } .office a:hover, #forget:hover { text-decoration-thickness: 3px; }
 .office .ways-in { font-size: 1.35rem; line-height: 1.35; } .office .ways-in a { font-weight: 700; white-space: nowrap; }
-.office li { padding: 3px 0; } .office .thanks { font-size: .875rem; margin: 14px 0 0; }
+.office li { padding: 3px 0; } .office .thanks { font-size: .875rem; margin: 14px 0 0; } .office .thanks + .thanks { margin-top: 6px; }
 .witness { grid-column: 1 / -1; display: flex; align-items: flex-end; gap: 14px; margin-top: 8px; min-height: 144px; } .witness canvas { flex: none; width: 144px; height: 144px; margin-left: -8px; } .office .witness p { font: 400 30px/1.02 var(--gunn); margin-bottom: 56px; }
 
 .plain { position: relative; z-index: 40; max-width: 38rem; margin: 80px auto; padding: 24px; background: var(--paper); } .plain p { margin-top: 12px; }

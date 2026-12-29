@@ -10,6 +10,7 @@
      {place}   where the visitor seems to be       {frac} {price} {score} {big}  fractions
      {thing}   one of his things                   {bug} {right}  his answer, and the right one
      {show}    something on television             {tap} {mouse}  "tap" and "finger" on a phone, "click" and "mouse" on a computer
+     {weather} what it's like outside, if he checked
      {ask} {left} {fake} {owes}  what he wants, what you'd have after that, what he says you have, what he owes you
      {n} {kept} {all} {you} {him} {secs}  numbers
 
@@ -44,6 +45,25 @@ const LINES = {
     'an alleged author': 'suspicious', 'in love': 'love', 'inspired !': 'excited', 'present in this moment': 'happy',
     'overthinking': 'thinking', 'listening': 'normal', 'failing slowly and sexily': 'smug', 'tired': 'yawn',
     'going mad': 'dizzy', 'teaching, poorly': 'shrug', 'doing pretty good these days': 'proud', 'who he is.': 'shrug', 'observing': 'suspicious',
+  },
+
+  /* small talk. he asks once, straight after he has said hello. the sky turns into whatever they say, and he believes anything */
+  outside: {
+    ask: "[normal] so. what's it like outside ?",
+    answers: ['hot', 'raining', 'snowing', 'no idea'],
+    hot: '[angry] close the door ! the AC is on.',
+    rain: "[tight] thank you. now it's raining on me too.",
+    snow: '[shock] snow ? [crying] do you want to kill me ?',
+    ignored: '[bored] i was only making conversation.',
+    /* if they have no idea, he offers to check. he can't look anything up until they've said yes to this, so it has to say how he finds out */
+    offer: '[suspicious] when last did you go outside ? [normal] i can check for you. your internet tells me roughly where you are.',
+    offerPicks: ['check', 'leave it'],
+    checking: '[thinking] hold on.',
+    found: "[proud] it's {weather}. [smug] now you don't have to go out.",
+    weather: { clear: 'clear', some: 'a little cloudy', cloud: 'cloudy', fog: 'foggy', drizzle: 'drizzling', rain: 'raining', storm: 'raining, with thunder', snow: 'snowing' },
+    notFound: "[shrug] your internet won't tell me. [bored] look out of the window.",
+    leave: "[shrug] ok. we'll never know.",
+    again: '[shrug] me neither.',                                                /* if they have no idea again, after they've told him not to check */
   },
 
   firstBug: "[hungry] that looks like some good food. i can't see it properly. tap it for me ?",
@@ -374,6 +394,7 @@ const LINES = {
       '[nervous] what did i do ?', '[suspicious] is this about the business ?', "[bored] he's not here. he's never here.", "[pleading] tell him i've been good.",
       "[smug] you can't report me. i live here.", '[nervous] if he asks, i fed myself.', "[shock] you're writing to him ? [pleading] say that i was helpful.",
     ],
+    forgot: "[dizzy] ok. i've forgotten it. [suspicious] who are you ?",         /* if he checked the weather, and they make him forget it */
   },
 
   /* ---------------- the very bottom of the shop. you can only get there if gunn owns a snorkel ---------------- */

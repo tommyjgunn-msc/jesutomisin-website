@@ -19,18 +19,36 @@
 
   let fly = null;
   const home = {};
-  const fresh = o => Object.assign(home, { t: 0, greeted: false, greet: .9, bug: 6, ask: 15, pitch: 1e9, update: 1e9, missed: 0, fed: 0, no: 0, ignored: 0, asked: false, pointed: false, left: false, still: 0, asleep: false, pokes: [], tugs: 0, scrolled: -99 }, o);
+  const fresh = o => Object.assign(home, { t: 0, greeted: false, greet: .9, chat: 1e9, bug: 6, ask: 15, pitch: 1e9, update: 1e9, missed: 0, fed: 0, no: 0, ignored: 0, asked: false, pointed: false, left: false, still: 0, asleep: false, pokes: [], tugs: 0, scrolled: -99 }, o);
 
   const lost = location.hash === '#lost';                                   // see 404.html
   async function greet() {
-    home.greeted = true; newStatus();
+    home.greeted = true; newStatus(); const my = U.run, curious = !U.weather.known, later = () => { if (curious) home.bug = home.ask = 1e9; };      // the rest of his day waits until he has asked about the weather
     if (lost && !home.found) {
       home.found = true; history.replaceState(null, '', location.pathname + location.search);
       const a = await say(L.lost, { picks: L.lostPicks, hold: 1e6, gap: .9 }); if (U.mode !== 'home') return;
       if (a === 0) { snd.start(); return void U.straightIn(); }
-      if (a === 1) say(L.lostNo); return;
+      if (a !== 1) return; later(); await say(L.lostNo);
+    } else { later(); if (await say(withStatus(L.greeting), { hold: 2.2 }) === 'cut') await wait(4); }
+    if (curious && my === U.run && U.mode === 'home') home.chat = home.t + .8;
+  }
+
+  /* small talk, straight after hello. he asks once, and he believes anything. the sky turns into whatever they say.
+     he only looks it up if they've no idea and then they tell him to. if they've ever told him not to, he doesn't offer again */
+  const TOLD = ['hot', 'rain', 'snow'];                                    // the answers in lines.js, in the same order. the one after them is "no idea"
+  async function smallTalk() {
+    const T = L.outside, { weather } = U, my = U.run, gone = () => my !== U.run || U.mode !== 'home'; home.chat = 1e9;
+    const react = async line => { const up = gunn.set = { look: [0, -2] }; await wait(.8); if (gunn.set === up) gunn.set = null; if (!gone()) await say(line); };      // he looks up first, to see what they've done
+    let a = await say(T.ask, { picks: T.answers, hold: 10 }); if (gone()) return;
+    if (TOLD[a]) { weather.told(TOLD[a]); await react(T[TOLD[a]]); }
+    if (a === TOLD.length && mem.check === 'no') await say(T.again);
+    else if (a === TOLD.length) {
+      a = await say(T.offer, { picks: T.offerPicks, hold: 15 }); if (gone()) return;
+      if (a === 0) { const [kind] = await Promise.all([weather.check(), say(T.checking, { hold: .5 })]); if (gone()) return; await (kind ? react(fill(T.found, { weather: T.weather[kind] })) : say(T.notFound)); }
+      if (a === 1) { mem.check = 'no'; remember(); await say(T.leave); }
     }
-    say(withStatus(L.greeting), { hold: 2.2 });
+    if (a === 'late') await say(T.ignored);
+    if (!gone()) { home.bug = home.t + 1.5; home.ask = home.t + 9.5; }
   }
 
   /* a bug wanders across the page, slowly enough to tap: it takes about twenty seconds to get across */
@@ -109,6 +127,7 @@
       if (!fly && !tongue.on && home.t >= home.bug && home.greeted) sendFly();
       if (voice.open || tongue.on || gunn.hop || U.pitch.busy) return;
       if (!home.greeted) { if (home.t >= (U.lettered ? home.greet : 2.6)) greet(); return; }
+      if (home.t >= home.chat) return void smallTalk();
       if (fly && !home.pointed && fly.s > 26) { home.pointed = true; say(L.firstBug, { hold: 2.4 }); return; }
       if (fly && !fly.seen && fly.s > 28) { fly.seen = true; if (home.asked && Math.random() < .35) { mutter(bag('sees', L.seesBug)); return; } }
       if (home.t >= home.ask) return void ask();
@@ -185,7 +204,7 @@
   plugBtn.onclick = e => { e.stopPropagation(); touchPlug(); };
   feedBtn.onclick = () => { if (fly && !fly.caught && !tongue.on) eat(); };
   addEventListener('wheel', () => { home.still = 0; if (U.mode === 'home' && !U.paused && !home.asleep && home.greeted && !pond.moving && home.t - home.scrolled > 25) { home.scrolled = home.t; mutter(L.scrolled); } }, { passive: true });
-  document.documentElement.addEventListener('mouseleave', e => { if (e.clientY <= 0 && U.mode === 'home' && !U.paused && !pond.moving && !home.left && home.t > 7) { home.left = true; mutter(L.leaving).then(a => { if (a !== 'cut') pitch('story'); }); } });
+  document.documentElement.addEventListener('mouseleave', e => { if (e.clientY <= 0 && U.mode === 'home' && !U.paused && !pond.moving && !voice.asking && !home.left && home.t > 7) { home.left = true; mutter(L.leaving).then(a => { if (a !== 'cut') pitch('story'); }); } });
   const TITLE = document.title; let nag = 0;
   document.addEventListener('visibilitychange', () => { clearInterval(nag); if (!document.hidden) { document.title = TITLE; return; } let i = 0; const f = () => { document.title = L.tabAway[i++ % L.tabAway.length]; }; f(); nag = setInterval(f, 4000); });
   addEventListener('pointerdown', () => { U.keyboard = false; }, true);

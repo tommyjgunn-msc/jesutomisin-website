@@ -38,7 +38,7 @@ const U = (() => {
   /* ------------------------------------------------------------------ what he remembers between visits */
 
   const KEY = 'the-frog-remembers';
-  const blank = () => ({ v: 2, purse: ['0', '1'], owes: ['0', '1'], own: {}, wear: {}, tally: { you: 0, him: 0 }, won: {}, best: {}, scheme: null, pitch: 0, fed: 0, place: '', asks: 0, found: false });
+  const blank = () => ({ v: 2, purse: ['0', '1'], owes: ['0', '1'], own: {}, wear: {}, tally: { you: 0, him: 0 }, won: {}, best: {}, scheme: null, pitch: 0, fed: 0, place: '', asks: 0, found: false, check: '' });
   const mem = blank();
   try { const was = JSON.parse(localStorage.getItem(KEY) || '{}'); if (was.v === 2) Object.assign(mem, was); } catch (e) { /* a private window. he forgets */ }
   const remember = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* same */ } };
@@ -271,7 +271,7 @@ const U = (() => {
       ({ text, moods } = read(line)); n = 0; picks = o.picks || null; since = U.clock;
       hold = o.hold !== undefined ? o.hold : picks ? 15 : 1.3 + text.length * .036;
       if (CALM) { n = text.length; hold += n / 30; }                                         // it all comes at once, so it stays longer
-      said.textContent = text; picksEl.innerHTML = ''; picksEl.hidden = !picks; picksEl.className = 'picks wait';
+      said.textContent = text; picksEl.innerHTML = ''; picksEl.hidden = !picks; picksEl.className = 'picks wait' + (picks && picks.length > 3 ? ' many' : '');
       (picks || []).forEach((p, i) => {                                                     // a choice is a button, or a real link if it goes somewhere
         const b = make(p.href ? 'a' : 'button', 'lnk', p.t || p);
         if (p.href) { b.href = p.href; b.target = '_blank'; b.rel = 'noopener'; }

@@ -1,4 +1,4 @@
-/* What the sky is like where the visitor is, for js/weather.js. It runs on vercel, not in the browser.
+/* What the sky is like where the visitor is, for js/weather.js. It runs on vercel, not in the browser. The page only asks for it when somebody has told gunn that he can check.
    Vercel can tell roughly where somebody is from their connection. This rounds that off to the nearest half a degree, about 50 km, and asks open-meteo.com what the weather is like there.
    It sends back only the answer, never the place, and it doesn't write anything down:
    kind: what the weather is. rise, set: when the sun comes up and goes down, in minutes after midnight there. ahead: how many minutes their clock is ahead of utc.
@@ -21,7 +21,7 @@ async function look(lat, lon) {
 module.exports = async (req, res) => {
   const [lat, lon] = ['latitude', 'longitude'].map(k => Math.round(parseFloat(req.headers['x-vercel-ip-' + k]) * 2) / 2);
   let sky = null; if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) try { sky = await look(lat, lon); } catch (e) { /* no weather today */ }
-  res.setHeader('Cache-Control', sky ? 'private, max-age=900' : 'no-store');
+  res.setHeader('Cache-Control', 'no-store');
   if (!sky) { res.statusCode = 204; return res.end(); }
   res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(sky));
 };

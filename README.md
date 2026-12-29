@@ -48,21 +48,30 @@ Add any of these to the address:
 | Add | What it does |
 | --- | --- |
 | `?hour=21` | Pretends that it's nine in the evening. |
-| `?weather=rain` | Pretends that it's raining. It can also be `clear`, `some`, `cloud`, `fog`, `drizzle`, `storm` or `snow`. |
+| `?weather=rain` | Pretends that it's raining, so gunn doesn't ask. It can also be `clear`, `hot`, `some`, `cloud`, `fog`, `drizzle`, `storm` or `snow`. |
 | `?date=2027-06-01` | Pretends that it's that day, for the things that are only sold for a while. |
 | `?shut=1` | Makes gunn close the games after one round. He normally picks a number from two to five. |
 | `?place=nigeria` | Picks the quiz questions for a place. |
 | `#stories` | Goes straight to the stories. |
 
-gunn remembers the visitor's fractions and what they've bought him. That's kept in their own browser, and it isn't sent anywhere.
+gunn remembers the visitor's fractions, what they've bought him, and whether they've told him not to check the weather. That's kept in their own browser, and it isn't sent anywhere.
 
 ## The time and the weather
 
-The sky shows the time of day and the weather where the visitor is.
+The time of day in the sky comes from the visitor's own clock.
 
-Vercel can tell roughly where somebody is from their connection. `api/sky.js` rounds that off to about 50 km and asks [Open-Meteo](https://open-meteo.com/) what the weather is like there. The page gets the answer, but not the place, and nothing about the visitor is written down. If there's no answer, the sky is clear and it goes by the visitor's own clock.
+The weather is whatever they tell gunn. He asks "so. what's it like outside ?" when he has said hello, and the sky turns into their answer. Until then it's clear. It's kept in that browser tab for half an hour, so that he doesn't ask again if they open the page again.
 
-That part only runs on Vercel. On your own computer, add `?weather=` to the address.
+Nobody's location is looked up unless they say yes to it. If they answer "no idea", he offers to check, and tells them that he goes by where their internet is. Only then does the page ask `api/sky.js`, once:
+
+- Vercel can tell roughly where somebody is from their connection. `api/sky.js` rounds that off to about 50 km and asks [Open-Meteo](https://open-meteo.com/) what the weather is like there.
+- The page gets the answer, but not the place, and nothing about the visitor is kept.
+- If they tell him to leave it, he remembers that and doesn't offer again.
+- If they change their mind after a yes, there's a "make him forget" button at the bottom of the manager's card.
+
+`check()` in `js/weather.js` is the only thing that calls `api/sky.js`. Don't call it anywhere that hasn't asked first.
+
+`api/sky.js` only runs on Vercel. On your own computer he always says that he couldn't find out.
 
 Open-Meteo is free for personal sites with no adverts and no subscriptions. Its licence, CC BY 4.0, asks for the credit that's at the bottom of the manager's card.
 
