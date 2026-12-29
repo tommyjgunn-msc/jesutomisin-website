@@ -354,7 +354,7 @@ U.games = (() => {
   /* one sheet of it. kept when every word is found or eaten */
   function paper(my, hard, again) {
     const set = bag(hard ? 'sets2' : 'sets', hard ? WORD_SETS.concat(MORE_SETS) : WORD_SETS), n = U.H < 400 ? 9 : [9, 9, 10, 10][hard] || 11, mine = shuffle(set.words.filter(w => w.length <= n)).slice(0, 5), bugs = shuffle(BUG_WORDS.slice(0, 6 + hard * 2)).slice(0, hard > 1 ? 5 : 4), back = [.2, .5, .8][hard] || 1, g = makeGrid(mine, bugs, n, back) || makeGrid(mine, bugs, n + 1, back) || makeGrid(mine.slice(0, 4), bugs.slice(0, 3), n + 1, .5);
-    Object.assign(S, { my, set, n: Math.sqrt(g.cells.length), g, hard, from: -1, to: -1, down: false, tapped: false, keys: false, cur: 0, eat: hard ? 8 : 11, quiet: 0, ad: 21, over: false, hungry: false, found: g.out.filter(o => !o.bug), his: g.out.filter(o => o.bug) });
+    Object.assign(S, { my, set, n: Math.sqrt(g.cells.length), g, hard, from: -1, to: -1, down: null, lit: [], last: -1, alone: 0, keys: false, cur: 0, eat: hard ? 8 : 11, quiet: 0, ad: 21, over: false, hungry: false, found: g.out.filter(o => !o.bug), his: g.out.filter(o => o.bug) }); S.least = Math.min(...S.found.map(o => o.w.length));
     const box = make('div', 'in'), left = make('div', 'left-side'), grid = make('div', 'grid'), side = make('div', 'side'), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     grid.tabIndex = 0; grid.setAttribute('role', 'application'); grid.setAttribute('aria-label', 'word search. move with the arrow keys, press space on the first letter and again on the last one'); svg.setAttribute('viewBox', `0 0 ${S.n} ${S.n}`); svg.setAttribute('aria-hidden', 'true'); page.style.setProperty('--n', S.n);
     grid.append(svg); S.cells = g.cells.map(c => { const s = make('span', '', c); grid.append(s); return s; }); S.grid = grid; S.svg = svg;
@@ -362,9 +362,11 @@ U.games = (() => {
     side.append(make('h3', '', 'you'), make('p', '', set.what), list('mine', S.found), make('h3', '', 'gunn'), list('his', S.his));
     left.append(grid); box.append(left, side); U.openPage('sheet words').append(box); fitWords(); if (U.keyboard) grid.focus({ preventScroll: true });
     grid.onfocus = () => { if (U.keyboard) S.cells[S.cur].classList.add('cur'); };
-    grid.onpointerdown = e => { e.preventDefault(); grid.focus({ preventScroll: true }); const k = cellAt(e); if (k < 0) return; try { grid.setPointerCapture(e.pointerId); } catch (err) { /* fine */ } S.keys = false; if (S.from >= 0 && S.tapped && k !== S.from) { S.to = k; S.tapped = false; return check(); } S.from = S.to = k; S.down = true; S.tapped = false; mark(); };
-    grid.onpointermove = e => { if (!S.down) return; const k = cellAt(e, true); if (k >= 0 && k !== S.to) { S.to = k; mark(); } };
-    grid.onpointerup = () => { if (!S.down) return; S.down = false; if (S.to === S.from) { S.tapped = true; return; } check(); };
+    grid.onpointerdown = e => { if (e.button || !e.isPrimary) return; e.preventDefault(); grid.focus({ preventScroll: true }); const k = cellAt(e); if (k < 0) return; try { grid.setPointerCapture(e.pointerId); } catch (err) { /* fine */ } S.keys = false; S.down = [e.clientX, e.clientY]; S.from = S.to = k; mark(); };
+    /* it's only a drag once it has gone a little way. a finger always slips a bit */
+    grid.onpointermove = e => { if (!S.down || !e.isPrimary) return; const k = cellAt(e, true); if (k === S.to || (S.to === S.from && hyp(e.clientX - S.down[0], e.clientY - S.down[1]) < S.cells[0].offsetWidth * .4)) return; S.to = k; mark(); };
+    grid.onpointerup = e => { if (!S.down || !e.isPrimary) return; grid.onpointermove(e); S.down = null; check(); };
+    grid.onpointercancel = () => { S.down = null; unmark(); };
     hud({ stop: () => menu(), stopText: L.stop, right: () => ['you / gunn', stack(S.found.filter(o => o.done === 'you').length, S.his.concat(S.found).filter(o => o.done === 'him').length)] });
     say(!again ? WS.intro : gaps ? WS.vowels : bag('wmore', WS.more), { hold: 2 });
     return new Promise(res => { S.done = res; });
@@ -390,13 +392,41 @@ U.games = (() => {
     const l = document.createElementNS('http://www.w3.org/2000/svg', 'path'); l.setAttribute('class', cls);
     l.setAttribute('d', `M${x1 + nx} ${y1 + ny}L${x2 + nx} ${y2 + ny}A${r} ${r} 0 0 0 ${x2 - nx} ${y2 - ny}L${x1 - nx} ${y1 - ny}A${r} ${r} 0 0 0 ${x1 + nx} ${y1 + ny}Z`); S.svg.append(l);
   }
-  function mark() { S.svg.querySelectorAll('.now').forEach(l => l.remove()); if (S.from >= 0) pen(between(S.from, S.to), 'now'); }
-  function unmark() { S.from = S.to = -1; S.tapped = false; mark(); }
+  /* two lots of letters as one line, if there's no gap between them and no corner */
+  function join(a, b) { const all = [...new Set([...a, ...b])].sort((x, y) => x - y), line = between(all[0], all[all.length - 1]); return all.length === line.length && all.every((k, i) => k === line[i]) ? all : null; }
+  /* what you're picking now, with whatever was lit already, if it carries on from it */
+  const grow = at => join(S.lit, at) || join([S.last], at) || at;
+  function mark() {
+    S.svg.querySelectorAll('.now').forEach(l => l.remove());
+    const at = S.from < 0 ? [] : between(S.from, S.to), all = at.length ? grow(at) : S.lit; if (all.length) pen(all, 'now');
+    if (at.length === 1 && all.length === 1 && S.lit.length) pen(S.lit, 'now');       // the first letter of a word, while you press on its last
+  }
+  function light(at, last) { S.lit = at; S.last = last; S.alone = 0; mark(); }
+  function unmark() { S.from = S.to = -1; light([], -1); }
+  const read = at => at.map(k => S.cells[k].classList.contains('eaten') ? ' ' : S.g.cells[k]).join('');
+  /* which of your words the letters spell, forwards or backwards */
+  const spells = at => { const w = read(at), back = [...w].reverse().join(''); return S.found.find(o => !o.done && (o.w === w || o.w === back)); };
+  /* every stretch of a line that has all of what you've just picked in it */
+  function stretches(all, at) { const i = at.map(k => all.indexOf(k)), out = []; for (let a = 0; a <= Math.min(...i); a++) for (let b = all.length; b > Math.max(...i); b--) out.push(all.slice(a, b)); return out; }
+  /* there are three ways to pick a word: across it in one go, its first letter and then its last, or one letter at a time. whatever you tap stays lit, so that nobody taps and gets nothing */
   function check() {
-    const at = between(S.from, S.to), w = at.map(k => S.cells[k].className === 'eaten' ? '' : S.g.cells[k]).join(''), back = [...w].reverse().join(''), o = S.found.find(o => !o.done && (o.w === w || o.w === back));
-    unmark(); S.quiet = 0; if (S.over) return;
-    if (!o) { snd.no(); if (w.length > 2) remark(() => fill(bag('wrong', WS.wrong), { n: w.toLowerCase() }), 1); return; }
-    o.done = 'you'; o.li.className = 'done'; o.li.textContent = o.w.toLowerCase(); pen(o.at, 'got'); snd.good();
+    const at = between(S.from, S.to), k = at[at.length - 1], tap = at.length < 2, all = grow(at), was = S.lit; S.from = S.to = -1; S.quiet = 0; if (S.over) return unmark();
+    if (tap && S.cells[k].classList.contains('eaten')) return mark(); if (tap && was.includes(k)) return light(was, k);
+    const ends = tap && was.length ? [was[0], was[was.length - 1], S.last].map(a => between(a, k)).filter(l => l[l.length - 1] === k) : [];
+    const o = stretches(all, at).concat(ends).map(spells).find(Boolean); if (o) return got(o);
+    /* it isn't a word. he only says so if you've finished, or if it can't turn into one */
+    const his = S.his.some(o => o.at.length === all.length && o.at.every(c => all.includes(c)));
+    if (!tap) return at.length < S.least && !his ? light(all, k) : wrong(at);
+    const by = all[all[0] === k ? 1 : all.length - 2], nowhere = all.length >= S.least && !S.g.out.some(o => !o.done && o.at.includes(k) && o.at.includes(by));
+    const no = was.length === 1 && ends.length && ends[0].length >= S.least ? ends[0] : nowhere || his ? all : null; if (no) wrong(no);
+    light(no ? [k] : all, k);
+  }
+  function wrong(at) {
+    unmark(); pen(at, 'no'); const l = S.svg.lastChild; setTimeout(() => l.remove(), 700); snd.no();
+    const n = read(at).replace(/ /g, '').toLowerCase(); if (n.length > 2) remark(() => fill(bag('wrong', WS.wrong), { n }), 1);
+  }
+  function got(o) {
+    unmark(); S.told = true; o.done = 'you'; o.li.className = 'done'; o.li.textContent = o.w.toLowerCase(); pen(o.at, 'got'); snd.good();
     const f = aWorth(), r = S.cells[o.at[Math.floor(o.at.length / 2)]].getBoundingClientRect(); pay(f, cellX(r.left), cellY(r.top)); showHud();
     if (S.found.every(o => o.done)) { S.over = true; return S.done('all'); }
     remark(() => fill(bag('found', WS.found), { frac: frText(f) }), 1);
@@ -412,7 +442,7 @@ U.games = (() => {
       const r = o.at.map(k => S.cells[k].getBoundingClientRect()), x = cellX(r.reduce((a, b) => a + b.left + b.width / 2, 0) / r.length), y = cellY(r.reduce((a, b) => a + b.top + b.height / 2, 0) / r.length);
       lick(x, y, {
         speed: 560,
-        got() { o.at.forEach(k => { S.cells[k].className = 'eaten'; }); o.li.className = 'done'; splat(x, y, 8, 2); showHud(); return (c, a, b) => { c.fillStyle = PAL.k; [[-4, -1], [-1, 0], [2, -1]].forEach(([i, j]) => { c.fillRect(a + i, b + j, 2, 1); c.fillRect(a + i, b + j, 1, 3); }); }; },
+        got() { o.at.forEach(k => { S.cells[k].className = 'eaten'; }); if (S.lit.some(k => o.at.includes(k))) light([], -1); o.li.className = 'done'; splat(x, y, 8, 2); showHud(); return (c, a, b) => { c.fillStyle = PAL.k; [[-4, -1], [-1, 0], [2, -1]].forEach(([i, j]) => { c.fillRect(a + i, b + j, 2, 1); c.fillRect(a + i, b + j, 1, 3); }); }; },
         back() {
           if (S.over || S.g !== now) return; const all = S.his.every(o => o.done);
           if (S.found.every(o => o.done)) { S.over = true; S.done('all'); return; }
@@ -427,6 +457,7 @@ U.games = (() => {
       if (page.hidden || S.over || !S.grid || !S.grid.isConnected) return;
       if ((S.eat -= dt) <= 0) eatWord();
       if ((S.ad -= dt) <= 0) S.ad = remark(U.pitch.ad, 1) ? 38 : 2;             // he can't help it
+      if (!S.told && S.lit.length === 1 && !S.down && (S.alone += dt) > 2.8) S.told = remark(WS.one, 2);      // the first time, they might not know that they can go on
       if ((S.quiet += dt) > (S.hard ? 24 : 15) && S.hard < 4) { S.quiet = 0; const o = bag('hintw', S.found.filter(o => !o.done)); if (o) { const s = S.cells[o.at[0]]; s.classList.add('shaking'); wait(5).then(() => s.classList.remove('shaking')); remark(fill(WS.hint, { n: o.w[0].toLowerCase() }), 3); } }
     },
     key(e) {

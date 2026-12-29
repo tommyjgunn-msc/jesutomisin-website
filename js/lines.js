@@ -201,6 +201,7 @@ const LINES = {
     found: ["[happy] good. that's {frac}.", '[suspicious] i saw that one already.', '[normal] ok. next one.', '[proud] i was looking at it the whole time.'],
     ate: ['[munch] {bug}. found it. i ate it.', '[excited] {bug} ! [munch] thank you.', '[munch] there was a {bug} in there. there isn\'t anymore.'],
     wrong: ["[shrug] that's not a word and i've read a lot of words.", '[suspicious] what is "{n}" ?'],
+    one: "[smug] well done. that's one letter. now {tap} the rest.",               /* if they pick one letter and stop */
     hint: "[nervous] i'm not supposed to tell you, but look at the {n} that's shaking.",
     heFinished: "[excited] i've found all of mine ! [smug] you can take your time.",
     end: "[proud] that's all of them. you've now read {n} words of {title}. [pleading] you may as well read the actual thing.",

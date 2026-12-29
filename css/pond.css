@@ -119,7 +119,7 @@ a { color: inherit; }
 .words .grid:focus { outline: none; }                       /* the letter you're on has its own outline */
 .words .grid span { position: relative; z-index: 1; width: var(--cell); height: var(--cell); display: grid; place-items: center; font-size: calc(var(--cell) * .62); line-height: 1; font-weight: 700; }
 .words .grid svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.words .grid .now { fill: var(--gold); } .words .grid .got { fill: none; stroke: var(--red); stroke-width: .08; }
+.words .grid .now { fill: var(--gold); } .words .grid .no { fill: var(--gold); animation: going .7s ease-in forwards; } .words .grid .got { fill: none; stroke: var(--red); stroke-width: .08; }
 .words .grid .eaten { visibility: hidden; } .words .grid .cur { outline: 3px solid var(--blue); outline-offset: -4px; }
 .words .side h3 { margin-bottom: .5rem; } #page.words .side p { line-height: 1.3; margin-bottom: .7rem; } .words .side ul { margin-bottom: 1.5rem; }
 .words .mine li { font-size: 1.25rem; line-height: 1.36; font-weight: 700; } .words .done { text-decoration: line-through; color: #5c6373; }
@@ -145,6 +145,7 @@ a { color: inherit; }
 .cross[data-keys=beside] .in { grid-template-rows: auto 1fr; } .cross[data-keys=beside] .cw { grid-area: 1 / 1 / 3 / 2; } .cross[data-keys=beside] :is(.clue, .side) { grid-area: 1 / 2; } .cross[data-keys=beside] .keys { grid-area: 2 / 2; }
 .cross[data-keys=under] .in { display: block; } .cross[data-keys=under] .cw { margin: 0 auto; width: max-content; } .cross[data-keys=under] .clue { min-height: 2.7em; }
 .shaking, .cross .cw .no { animation: shake .32s steps(4) infinite; } .cross .cw .no { background: #eec4b4; }
+@keyframes going { 0%, 35% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes shake { 0%, 100% { transform: translate(0); } 25% { transform: translate(-3px, 1px); } 75% { transform: translate(3px, -1px); } }
 
 /* ------------------------------------------------------------------ the shop. for you above the water, for the frog under it */
